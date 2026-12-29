@@ -31,7 +31,8 @@ export async function onRequestPost({ request, env }) {
   const name = clean(form.get("name"), 120);
   const email = clean(form.get("email"), 200);
   const company = clean(form.get("company"), 160);
-  const message = clean(form.get("message"), 5000);
+  // The form allows 5000 characters and puts the chosen topics in front.
+  const message = clean(form.get("message"), 5200);
 
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || message.length < 10) {
     return json({ ok: false, error: "invalid" }, 422);
