@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, type Texture } from "pixi.js";
 import Matter from "matter-js";
 import { BLUE, PIECES, PINE, ROSE, SUN, WHITE, drawToken, type PieceDef } from "./pieces";
-import { ROLLS, STEP, TAU, arc, back, baker, boot, bounce, clamp, clamp01, disc, lerp, lineOf, makeDot, makeEdge, makeSheet, mix, onWay, part, random, rollRadius, slot, smooth, type Ramp, type Vec } from "./core";
+import { ROLLS, STEP, TAU, arc, back, backTo, baker, boot, bounce, clamp, clamp01, disc, lerp, lineOf, makeDot, makeEdge, makeSheet, mix, onWay, part, random, reading, rollRadius, slot, smooth, type Ramp, type Vec } from "./core";
 
 /**
  * "Auf den Punkt": the full stop of the headline is a character. It sorts the marketing clutter
@@ -43,7 +43,8 @@ const FLOAT_AT = 0.19;
 const PHONE = { duo: 0.7, way: 0.8, end: 0.62 } as const;
 const LANES = 3;
 
-export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promise<() => void> {
+/** held: the page stands where the visitor left it without a scene (see Stage). */
+export async function mountPunkt(root: HTMLElement, signal: AbortSignal, held: boolean): Promise<() => void> {
   const all = (name: string) => [...root.querySelectorAll<HTMLElement>(`[data-p="${name}"]`)];
   const one = (name: string) => {
     const el = all(name)[0];
@@ -77,6 +78,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
   // PixiJS blocks touch scrolling on its canvas by default. This canvas covers the page, so hand it back.
   app.renderer.events.autoPreventDefault = false;
   canvas.style.touchAction = "auto";
+  let place = reading([el.hero, el.sort, el.duo, el.way, el.end]);
   root.dataset.live = "true";
   const edge = makeEdge();
   const sheet = makeSheet(app, root, host, touch);
@@ -440,8 +442,9 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     tour = requestAnimationFrame(go);
   }, opts));
 
-  // A link from another page to the services lands where they are already sorted.
-  if (location.hash === "#leistungen") window.scrollTo(0, stageTop() + stageLen() * 0.97);
+  // Whoever is at the services by now, through a link or by scrolling, finds them sorted already.
+  if (held && place.at === el.sort) window.scrollTo(0, stageTop() + stageLen() * 0.97);
+  else if (held && place.at !== el.hero) backTo(place);
 
   const relayout = () => {
     const w0 = W;
@@ -666,6 +669,8 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
         settling = true;
       }
     }
+    // Noted in every frame: once the phone is turned, all heights are different.
+    place = s.toDuo > 0.5 ? reading([el.duo, el.way, el.end]) : { at: s.a < 0.3 ? el.hero : el.sort, share: 0 };
     const first = !snapped;
 
     // 2 · physics, only while the pile exists
@@ -940,8 +945,9 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     ro.disconnect();
     Engine.clear(engine);
     delete root.dataset.live;
+    backTo(place);
     edge.clear();
     sheet.clear();
-    app.destroy({ removeView: true }, { children: true, texture: true });
+    app.destroy({ removeView: true, releaseGlobalResources: true }, { children: true, texture: true });
   };
 }

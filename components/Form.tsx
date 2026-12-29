@@ -8,6 +8,8 @@ import { link, topics } from "./content";
 
 type Field = "name" | "email" | "message";
 const ORDER: Field[] = ["name", "email", "message"];
+/** functions/api/contact.js cuts off what is longer, with some room for the topics above the message. */
+const LONGEST = 5000;
 
 export function Form() {
   const form = useRef<HTMLFormElement>(null);
@@ -33,6 +35,7 @@ export function Form() {
     if (!get("name")) next.name = "Bitte tragen Sie Ihren Namen ein.";
     if (!isEmail(get("email"))) next.email = "Diese E-Mail-Adresse ist nicht vollständig. Beispiel: name@firma.de";
     if (get("message").length < 10) next.message = "Bitte schreiben Sie uns kurz, worum es geht.";
+    if (get("message").length > LONGEST) next.message = `Das sind ${get("message").length.toLocaleString("de-DE")} Zeichen, möglich sind ${LONGEST.toLocaleString("de-DE")}. Bitte kürzen Sie den Text oder schreiben Sie uns eine E-Mail.`;
     setErrors(next);
     const first = ORDER.find((k) => next[k]);
     if (first) {

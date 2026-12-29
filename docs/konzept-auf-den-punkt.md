@@ -78,7 +78,7 @@ Von Luca am 29.12.2026 entschieden: Region ist **München mit Landkreis**. Am st
 ## Technik
 
 - **PixiJS 8** zeichnet eine einzige Fläche hinter der Seite, **Matter.js** rechnet den Haufen. Alle 27 Teile sind im Code gezeichnet, es gibt keine Bilddateien.
-- **Text bleibt HTML.** Die Szene liest ihre Positionen aus den Elementen. Ohne JavaScript oder WebGL steht dort eine normale, farbige Seite.
+- **Text bleibt HTML.** Die Szene liest ihre Positionen aus den Elementen. Ohne JavaScript oder WebGL steht dort eine normale, farbige Seite, ebenso auf einem quer gehaltenen Handy: Dafür sind die festgehaltenen Abschnitte zu hoch.
 - **Handy:** weniger Teile, Tippen statt Ziehen. Wischen scrollt immer, auch über dem Haufen.
 - **Reduzierte Bewegung:** keine Flüge, kein Konfetti, harte Farbwechsel.
 - **Ruhe spart Strom:** Bewegt sich nichts, wird nichts gezeichnet.

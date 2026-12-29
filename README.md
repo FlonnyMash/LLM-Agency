@@ -16,7 +16,7 @@ npm run lint
 - `components/`: die Seiten. Alle Texte und Links stehen in `content.ts`, Impressum und Datenschutz in `legal.ts`, gemeinsame Teile in `parts.tsx`.
 - `lib/site.ts`: Adresse, Mail und Metadaten. Sobald die eigene Domain verbunden ist, dort `url` ändern.
 - `lib/schema.ts`: strukturierte Daten für Suchmaschinen (JSON-LD) auf der Startseite und den sieben Leistungsseiten.
-- `lib/punkt/`: die PixiJS-Szenen. `scene.ts` ist die Startseite, `sub.ts` das Gerüst der Unterseiten, `play-*.ts` je ein Spiel, `pieces.ts` die gezeichneten Teile.
+- `lib/punkt/`: die PixiJS-Szenen. `scene.ts` ist die Startseite, `sub.ts` das Gerüst der Unterseiten, `play-*.ts` je ein Spiel, `pieces.ts` die gezeichneten Teile, `edge.ts` die Farbe der Browserbalken. Wann eine Szene läuft und wann die schlichte Seite steht, entscheidet `components/Stage.tsx`.
 - `functions/api/contact.js`: Cloudflare Pages Function für das Formular (braucht das Mail-Binding `EMAIL`).
 - `public/_redirects`: Umleitungen alter Adressen. `public/_headers`: langer Cache für Dateien mit Hash im Namen.
 - `public/favicon.svg` ist die Vorlage für `favicon.ico`, `apple-touch-icon.png` und `icon-512.png` (auch das Logo in den strukturierten Daten).

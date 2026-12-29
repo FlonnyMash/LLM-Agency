@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, type Application, type Texture } from "pixi.js";
-import { arc, baker, boot, bounce, clamp, clamp01, disc, lerp, makeDot, makeEdge, makeSheet, part, slot, smooth, type Vec } from "./core";
+import { arc, backTo, baker, boot, bounce, clamp, clamp01, disc, lerp, makeDot, makeEdge, makeSheet, part, reading, slot, smooth, type Vec } from "./core";
 import { BLUE, FIRE, PAPER, PINE, ROSE, SUN, WHITE, drawToken, type Brush } from "./pieces";
 
 /**
@@ -79,7 +79,8 @@ const PLAYS: Record<string, () => Promise<{ create: (t: Tools) => Play }>> = {
   claw: () => import("./play-claw"),
 };
 
-export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<() => void> {
+/** held: the page stands where the visitor left it without a scene (see Stage). */
+export async function mountSub(root: HTMLElement, signal: AbortSignal, held: boolean): Promise<() => void> {
   const all = (name: string) => [...root.querySelectorAll<HTMLElement>(`[data-p="${name}"]`)];
   const one = (name: string) => {
     const e = all(name)[0];
@@ -108,6 +109,8 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
   host.appendChild(canvas);
   app.renderer.events.autoPreventDefault = false;
   canvas.style.touchAction = "auto";
+  const blocks = secs.map((x) => x.el);
+  let place = reading(blocks);
   root.dataset.live = "true";
   const edge = makeEdge();
   const sheet = makeSheet(app, root, host, touch);
@@ -199,6 +202,7 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
   measure();
   const play = playModule?.create(tools);
   play?.layout?.();
+  if (held) backTo(place);
   const relayout = () => {
     measure();
     play?.layout?.();
@@ -253,6 +257,7 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
     const high = phone ? low : H;
     const moved = scrollY - lastScroll;
     lastScroll = scrollY;
+    place = reading(blocks); // noted in every frame: once the phone is turned, all heights are different
     sheet.look();
 
     // A finger scrolls in uneven steps. The whole flight uses one eased offset, else the dot jitters.
@@ -418,9 +423,10 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
     cancelAnimationFrame(raf);
     ro.disconnect();
     delete root.dataset.live;
+    backTo(place);
     edge.clear();
     sheet.clear();
     probe.remove();
-    app.destroy({ removeView: true }, { children: true, texture: true });
+    app.destroy({ removeView: true, releaseGlobalResources: true }, { children: true, texture: true });
   };
 }
