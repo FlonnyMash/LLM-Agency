@@ -38,8 +38,8 @@ export const de = {
         "Markenspiele für Messen mit Rangliste, lokale Events per QR-Code, Online-Shops und Print. Spielen Sie die Demo und stellen Sie Ihr Spiel im Konfigurator zusammen.",
     },
     about: {
-      title: "Über uns: Lisa Christl und Luca",
-      description: "Webfluence Agency besteht aus zwei Gründern: Lisa Christl verantwortet Marketing und Content, Luca Web, Technik und KI.",
+      title: "Über uns: Lisa und Luca",
+      description: "Webfluence Agency besteht aus zwei Gründern: Lisa verantwortet Marketing und Content, Luca Web, Technik und KI.",
     },
     contact: {
       title: "Kontakt: Gespräch anfragen",
@@ -382,8 +382,8 @@ export const de = {
     foundersSr: "Die Gründer",
     people: [
       {
-        mono: "LC",
-        name: "Lisa Christl",
+        mono: "L",
+        name: "Lisa",
         role: "Marketing und Content",
         text: "Lisa entwickelt Social-Media-Strategien, betreut Kanäle und produziert Content: Reels, Videos, Fotos und Beiträge. Sie gestaltet Werbemittel, plant Kampagnen und verbindet alles zu einem Online-Marketing-Konzept.",
         list: ["Social-Media-Marketing und Strategie", "Instagram, Facebook, TikTok und weitere Kanäle", "Content, Grafikdesign und Werbemittel", "Social-Media-Ads und Redaktionsplanung"],
@@ -402,7 +402,7 @@ export const de = {
     facts: [
       ["Name", "Webfluence Agency"],
       ["Sitz", "Putzbrunn bei München"],
-      ["Gründer", "Lisa Christl und Luca"],
+      ["Gründer", "Lisa und Luca"],
       ["Rechtsform", "Gesellschaft bürgerlichen Rechts, Gründung in Vorbereitung"],
       ["Kundschaft", "Kleine und mittlere Unternehmen"],
     ],

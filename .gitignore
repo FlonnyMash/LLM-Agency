@@ -46,3 +46,6 @@ next-env.d.ts
 /scrollcraft/lab
 /shots
 /.taste-skill
+
+# graphify (lokaler Code-Graph)
+/graphify-out/

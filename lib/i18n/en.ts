@@ -40,8 +40,8 @@ export const en: Dict = {
         "Brand games for trade fairs with leaderboards, local events with QR codes, online shops and print. Play the demo and build your own game in the configurator.",
     },
     about: {
-      title: "About us: Lisa Christl and Luca",
-      description: "Webfluence Agency has two founders: Lisa Christl is responsible for marketing and content, Luca for web, technology and AI.",
+      title: "About us: Lisa and Luca",
+      description: "Webfluence Agency has two founders: Lisa is responsible for marketing and content, Luca for web, technology and AI.",
     },
     contact: {
       title: "Contact: Get in touch",
@@ -384,8 +384,8 @@ export const en: Dict = {
     foundersSr: "The founders",
     people: [
       {
-        mono: "LC",
-        name: "Lisa Christl",
+        mono: "L",
+        name: "Lisa",
         role: "Marketing and content",
         text: "Lisa develops social media strategies, manages channels and produces content: reels, videos, photos and posts. She designs marketing material, plans campaigns and ties everything into an online marketing concept.",
         list: ["Social media marketing and strategy", "Instagram, Facebook, TikTok and other channels", "Content, graphic design and marketing material", "Social media ads and editorial planning"],
@@ -404,7 +404,7 @@ export const en: Dict = {
     facts: [
       ["Name", "Webfluence Agency"],
       ["Location", "Putzbrunn near Munich"],
-      ["Founders", "Lisa Christl and Luca"],
+      ["Founders", "Lisa and Luca"],
       ["Legal form", "Partnership under civil law (GbR), incorporation in preparation"],
       ["Clients", "Small and medium-sized businesses"],
     ],
