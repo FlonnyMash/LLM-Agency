@@ -18,7 +18,7 @@ export function AiPage() {
                   <div className="row"><a className="btn" href={contactFor("ki")}>{ACTION}</a></div>
                 </div>
                 <div className="panel live-only">
-                  <p>Tippen Sie die Zettel an, dann landen sie im richtigen Fach. Oder schalten Sie die Automatik ein.</p>
+                  <p>Tippen Sie die Zettel an oder schalten Sie die Automatik ein.</p>
                   <button className="switch" type="button" role="switch" aria-checked="false" data-p="auto"><i aria-hidden="true" />Automatik</button>
                   <button className="quiet" type="button" data-p="stop">Band anhalten</button>
                   <p className="count" data-p="count">0 sortiert, 0 liegen geblieben</p>

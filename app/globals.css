@@ -356,11 +356,21 @@ h3 { font: 900 clamp(1.35rem, 2vw, 1.9rem)/1.05 var(--display); letter-spacing: 
   .rings__grid { grid-template-columns: 1fr; gap: 1rem; }
   .rings__disc { justify-self: center; width: min(82vw, 26rem); margin: 4rem 0 0; }
   .rings .sec__pin { padding-bottom: 26vh; }
-  .work { padding-top: calc(var(--clear) + 1.6rem); }
-  .work__top { grid-template-columns: 1fr; gap: 1rem; }
+  /* Belt and trays have to stand above the browser bar, so everything over them is kept low. */
+  .work { padding-top: calc(var(--clear) + clamp(0.9rem, 3.2vh, 1.6rem)); padding-bottom: 0.9rem; }
+  .work__top { grid-template-columns: 1fr; gap: clamp(0.6rem, 2vh, 1.2rem); }
   .work .big { font-size: clamp(2.6rem, 13.4vw, 6rem); }
-  .work__belt { height: 22px; margin-top: 7.4rem; }
-  .trays { gap: 0.5rem; margin-top: 1.5rem; }
+  .work .lead { margin: 0.7rem 0 0.9rem; font-size: 1rem; line-height: 1.4; }
+  .work .btn { min-height: 3rem; }
+  .work .panel { padding-top: 0; font-size: 1rem; line-height: 1.4; }
+  [data-live] .panel.live-only { display: grid !important; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: center; }
+  .panel p { grid-column: 1 / -1; }
+  .work .switch { justify-self: start; gap: 0.7rem; min-height: 2.75rem; margin-top: 0.4rem; font-size: 1.3rem; }
+  .work .quiet { margin-top: 0.4rem; }
+  .work .count { margin-top: 0.2rem; }
+  .work__belt { height: 22px; margin-top: 6.7rem; }
+  .trays { gap: 0.5rem; margin-top: 1.3rem; }
+  .trays li { padding-block: 0.85rem; }
   .ride__track { flex-direction: column; gap: 1rem; margin-top: 1.6rem; padding-inline: var(--gutter); }
   .ride__track li { flex: none; }
   .ride__rail { display: none; }
@@ -371,6 +381,19 @@ h3 { font: 900 clamp(1.35rem, 2vw, 1.9rem)/1.05 var(--display); letter-spacing: 
   .talk { padding-top: calc(var(--clear) + 1.8rem); padding-bottom: 12vh; }
   .form { margin-inline: calc(var(--gutter) * -0.4); }
   .bar--calm { grid-template-columns: 1fr auto; }
+}
+
+@media (max-width: 860px) and (max-height: 700px) and (orientation: portrait) {
+  .work { padding-top: calc(var(--clear) + 0.7rem); padding-bottom: 0.7rem; }
+  .work .lead { margin-block: 0.6rem 0.8rem; }
+  .work :is(.switch, .quiet) { margin-top: 0.2rem; }
+  .trays { margin-top: 1.1rem; }
+  .trays li { padding-block: 0.75rem; }
+}
+/* The smallest phones: belt and trays explain themselves, the line about them makes room. */
+@media (max-width: 860px) and (max-height: 610px) and (orientation: portrait) {
+  .work .big { font-size: clamp(2.4rem, min(13.4vw, 8.2vh), 6rem); }
+  [data-live] .panel p { display: none; }
 }
 
 /* Without the scene the belt has nothing to carry and the step cards stand still in a grid. */
