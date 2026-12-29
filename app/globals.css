@@ -422,6 +422,9 @@ h3 { font: 900 clamp(1.35rem, 2vw, 1.9rem)/1.05 var(--display); letter-spacing: 
 /* Without the scene the belt has nothing to carry, the plays leave no gap, and the step cards stand still in a grid. */
 .page:not([data-live]) :is(.work__belt, .trays, .aim__field) { display: none; }
 .page:not([data-live]) .hero { padding-bottom: 2rem; }
+/* The drawn phone scrolls its posts only with the scene. */
+.page:not([data-live]) .handy__in { height: auto; }
+.page:not([data-live]) .feed li { min-height: 0; }
 .page:not([data-live]) .ride__track { flex-wrap: wrap; margin-top: 2rem; }
 @media (min-width: 861px) {
   .page:not([data-live]) .ride__track li { flex: 1 1 18rem; min-height: 0; }
