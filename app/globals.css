@@ -538,15 +538,18 @@ h3 { font: 900 clamp(1.35rem, 2vw, 1.9rem)/1.05 var(--display); letter-spacing: 
 
 /* the menu on phones */
 .menu-open { display: none; }
-.menu { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0.75rem var(--gutter) 1.5rem; border: 0; background: var(--sun); color: var(--pine); }
+.menu { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0.75rem var(--gutter) max(0.75rem, env(safe-area-inset-bottom)); border: 0; background: var(--sun); color: var(--pine); }
 .menu[open] { display: flex; flex-direction: column; }
 .menu::backdrop { background: var(--sun); }
 .menu__top { display: flex; align-items: center; justify-content: space-between; min-height: var(--bar); padding-left: 1.1rem; padding-right: 0.4rem; }
+.menu__top:focus { outline: none; }
 .menu nav { flex: 1; padding-block: 1.4rem; overflow-y: auto; }
 .menu nav a { display: flex; align-items: center; min-height: 3.3rem; font: 900 2.5rem/1 var(--display); letter-spacing: -0.03em; text-decoration: none; }
-.menu__small { display: grid; grid-template-columns: 1fr 1fr; margin-top: 1rem; }
+.menu__small { display: grid; grid-template-columns: 1.1fr 1fr; margin-top: 1rem; }
 .menu .menu__small a { min-height: 2.75rem; font: 600 1.0625rem/1.2 var(--text); letter-spacing: 0; }
 .menu .btn--xl { width: 100%; }
+.menu__legal { display: grid; grid-template-columns: 1.1fr 1fr; margin-top: 0.5rem; font-weight: 500; }
+.menu__legal a { justify-self: start; display: flex; align-items: center; min-height: 2.75rem; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
 
 @media (min-width: 861px) {
   [data-live] :is(.feedsec, .dealsec, .mocksec, .stairsec) { height: 330vh; }
