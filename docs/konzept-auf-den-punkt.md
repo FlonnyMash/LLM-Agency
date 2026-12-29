@@ -1,6 +1,6 @@
 # Konzept: „Auf den Punkt“
 
-Neue Startseite für Webfluence, komplett neu gestaltet. Der Prototyp liegt unter `/neu/`. Er ist nicht verlinkt, nicht in der Sitemap und für Suchmaschinen gesperrt. Die jetzige Website ist unverändert.
+Die Website der Webfluence Agency, seit dem 29.12.2026 auf der Hauptadresse. Die frühere Website steht nur noch in der Git-Historie (letzter Stand: Commit `0fd1466`).
 
 ## Idee
 
@@ -70,12 +70,13 @@ Regeln: Er schnappt nie beim Tippen und nie bei den Feldern oder dem Senden-Butt
 | Verschiebungen im Layout (CLS) | 0 |
 | Geprüfte Größen | 360, 390, 768, 1024, 1440 und 1920 Pixel Breite |
 
-Code: `app/(neu)/` (Seite und Stile), `components/neu/` (Inhalt), `lib/punkt/` (Szene und Teile).
+Code: `app/` (Routen und Stile), `components/` (Seiten und Texte), `lib/punkt/` (Szenen und Teile).
 
 ## Noch offen
 
 1. Auf echten Handys und in Safari testen. Bisher nur in Chrome simuliert.
-2. Impressum vervollständigen (Straße, Postleitzahl, voller Name von Luca, gegebenenfalls USt-ID). Der Datenschutztext ist unverändert übernommen und nennt noch Konfigurator und Rangliste der alten Seite.
-3. Der E-Mail-Versand des Formulars ist nur simuliert geprüft. Er braucht die Einrichtung bei Cloudflare.
-4. Englische Fassung.
-5. Umzug von `/neu/` auf die Startseite. Dabei entfallen auch zwei alte Schriftdateien (rund 119 KB), die Next.js wegen der alten 404-Seite noch mitlädt.
+2. Impressum vervollständigen: Straße, Postleitzahl, voller Name von Luca, gegebenenfalls USt-ID.
+3. Datenschutztext juristisch prüfen lassen. Die Abschnitte zu Formular und Spielen sind an die neue Seite angepasst.
+4. E-Mail-Versand des Formulars bei Cloudflare einrichten und mit einer echten Nachricht testen.
+5. Domain webfluence-agency.com verbinden, danach `url` in `lib/site.ts` ändern.
+6. Englische Fassung. `/en/` leitet bis dahin auf die Startseite um.

@@ -1,6 +1,6 @@
 # Webfluence Agency: Website
 
-Marketing-, Web- und Advergaming-Agentur (Putzbrunn bei München). Next.js 16, statischer Export, zweisprachig (Deutsch unter `/`, Englisch unter `/en/`).
+Marketing- und Webagentur in Putzbrunn bei München. Next.js 16, statischer Export, Hosting auf Cloudflare Pages (jeder Push auf `main` geht live).
 
 ## Befehle
 
@@ -12,12 +12,13 @@ npm run lint
 
 ## Aufbau
 
-- `app/(de)` und `app/(en)/en`: die Routen je Sprache (kleine Dateien). Die Seiten selbst liegen in `components/pages/` und bekommen `locale`.
-- `lib/i18n/`: alle Texte (`de.ts`, `en.ts`), Pfade je Sprache und Hilfsfunktionen. Neue Texte immer in beiden Dateien ergänzen.
-- `lib/site.ts`: Domain, Mail, Metadaten mit hreflang.
-- `components/`: Kopf, Fuß mit Abschluss-Szene, Spiel (`Game`), Scroll-Spiel (`ScrollGame`), Konfigurator (`Studio`), Formulare.
-- `public/sc/`: Scroll-Engine (`scrollcraft.js/.css`, nicht ändern) und eigene Gestaltung `site.css`.
-- `functions/api/contact.js`: Cloudflare Pages Function für Formular und Konfigurator (braucht das Mail-Binding `EMAIL`).
-- `scrollcraft/builds/webfluence/BRIEF.md`: Briefing, Gefühlskurve, Höhepunkt.
+- `app/`: die Routen (kleine Dateien), `globals.css` mit der gesamten Gestaltung, 404, Sitemap.
+- `components/`: die Seiten. Alle Texte und Links stehen in `content.ts`, Impressum und Datenschutz in `legal.ts`, gemeinsame Teile in `parts.tsx`.
+- `lib/site.ts`: Adresse, Mail und Metadaten. Sobald die eigene Domain verbunden ist, dort `url` ändern.
+- `lib/punkt/`: die PixiJS-Szenen. `scene.ts` ist die Startseite, `sub.ts` das Gerüst der Unterseiten, `play-*.ts` je ein Spiel, `pieces.ts` die gezeichneten Teile.
+- `functions/api/contact.js`: Cloudflare Pages Function für das Formular (braucht das Mail-Binding `EMAIL`).
+- `public/_redirects`: Umleitungen alter Adressen.
 
-Interne Links sind bewusst normale `<a>`-Links: die Scroll-Engine arbeitet auf vollständig geladenen Seiten.
+Die Szenen finden ihre Anker über `data-p` im HTML. Text ist immer HTML, die Zeichenfläche dahinter ist Dekoration. Runde Formen mit `disc` und `slab` aus `disc.ts` zeichnen, die eingebauten von PixiJS zeigen vergrößert eine feine Naht.
+
+Idee und Ablauf: `docs/konzept-auf-den-punkt.md`.

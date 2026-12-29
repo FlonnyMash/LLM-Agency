@@ -1,0 +1,13 @@
+# The redesign was first published under /neu/
+/neu / 301
+/neu/* /:splat 301
+
+# Addresses of the former site
+/leistungen/content/* /leistungen/reels-und-fotos/ 301
+/leistungen/werbung/* /leistungen/anzeigen/ 301
+/leistungen/technik/* /leistungen/hosting-und-seo/ 301
+/advergaming/* /leistungen/werbespiele/ 301
+
+# There is no English version at the moment
+/en / 302
+/en/* / 302
