@@ -63,7 +63,12 @@ export function create(t: Tools): Play {
     target = null;
   };
   const fetch = (b: Bit) => {
-    if (b === target) return;
+    // The line under the name follows the pointer at once, the claw catches up.
+    mark(b.svc);
+    if (b === target) {
+      next = null;
+      return;
+    }
     if (step !== "idle" && step !== "hold" && step !== "move") {
       next = b;
       return;
@@ -77,15 +82,18 @@ export function create(t: Tools): Play {
   };
   const pick = (svc: string) => bits.filter((b) => b.svc === svc).sort((p, q) => q.v - p.v)[0];
 
+  const go = (l: HTMLElement) => {
+    known = true;
+    const b = pick(l.dataset.svc ?? "");
+    if (b) fetch(b);
+  };
   links.forEach((l) => {
-    const go = () => {
-      known = true;
-      const b = pick(l.dataset.svc ?? "");
-      if (b) fetch(b);
-    };
-    l.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && go(), { signal: t.signal });
-    l.addEventListener("focusin", go, { signal: t.signal });
+    l.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && go(l), { signal: t.signal });
+    l.addEventListener("focusin", () => go(l), { signal: t.signal });
   });
+  // The pointer may have been on a link before the scene was ready.
+  const early = links.find((l) => l.matches(":hover"));
+  if (early && !t.touch) go(early);
   const inside = (cx: number, cy: number) => {
     const f = box();
     return cx > f.left && cx < f.right && cy > f.top && cy < f.bottom;
@@ -146,7 +154,6 @@ export function create(t: Tools): Play {
             step = "hold";
             caught++;
             t.score(caught);
-            mark(target.svc);
             if (next) {
               const b = next;
               next = null;
