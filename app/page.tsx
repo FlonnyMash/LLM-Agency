@@ -1,12 +1,19 @@
 import { HomePage } from "@/components/HomePage";
+import { JsonLd } from "@/components/JsonLd";
+import { homeData } from "@/lib/schema";
 import { pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta(
   "/",
-  "Webfluence Agency: Marketing, Websites und Werbespiele",
-  "Social Media, Reels, Anzeigen, Websites, KI und Werbespiele für kleine und mittlere Unternehmen. Aus Putzbrunn bei München.",
+  "Webdesign und Werbespiele bei München | Webfluence Agency",
+  "Ihre Agentur für Webdesign, Werbespiele und Social Media. Für kleine und mittlere Unternehmen in München und im Landkreis, das erste Gespräch ist kostenlos.",
 );
 
 export default function Page() {
-  return <HomePage />;
+  return (
+    <>
+      <JsonLd data={homeData} />
+      <HomePage />
+    </>
+  );
 }

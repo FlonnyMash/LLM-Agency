@@ -43,7 +43,7 @@ export function AdsPage() {
             </div>
           </section>
 
-          <Info ground="blue" gets={c.gets} faq={c.faq} />
+          <Info ground="blue" intro={c.intro} gets={c.gets} faq={c.faq} />
           <End ground="rose" topic="anzeigen" />
         </main>
       </Shell>

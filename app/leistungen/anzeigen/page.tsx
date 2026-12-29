@@ -1,9 +1,16 @@
 import { AdsPage } from "@/components/AdsPage";
-import { ads } from "@/components/content";
+import { JsonLd } from "@/components/JsonLd";
+import { ads, link } from "@/components/content";
+import { serviceData } from "@/lib/schema";
 import { pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta("/leistungen/anzeigen/", ads.title, ads.description);
 
 export default function Page() {
-  return <AdsPage />;
+  return (
+    <>
+      <JsonLd data={serviceData(link.ads, ads.description)} />
+      <AdsPage />
+    </>
+  );
 }

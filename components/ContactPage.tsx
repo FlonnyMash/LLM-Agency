@@ -19,7 +19,7 @@ export function ContactPage() {
               <div>
                 <Heading as="h1" id="h-top" className="big" text="Schreiben Sie uns" />
                 <p className="tame" data-p="tame">Keine Sorge, wir beißen nicht.</p>
-                <p className="lead">Ein paar Sätze reichen. Wir melden uns per E-Mail bei Ihnen.</p>
+                <p className="lead">Ein paar Sätze reichen. Wir melden uns per E-Mail bei Ihnen. Das erste Gespräch ist kostenlos, bei Ihnen im Betrieb, per Video oder am Telefon.</p>
                 <a className="mail" href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
               </div>
               <Form />

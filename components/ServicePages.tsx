@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { ACTION, contactFor, games, hosting, reels, social, web } from "./content";
+import { ACTION, contactFor, games, hosting, reels, social, web, type Qa } from "./content";
 import { Bar, End, Heading, Info, Reference, Shell } from "./parts";
 import { Stage, type PlayName } from "./Stage";
 
-type Copy = { h1: string; lead: string; hint?: string; stepsTitle: string; steps: { name: string; text: string }[]; gets: string[]; faq: { q: string; a: string }[] };
+type Copy = { h1: string; lead: string; hint?: string; stepsTitle: string; steps: { name: string; text: string }[]; intro: string; gets: string[]; faq: Qa[] };
 type Looks = { play: PlayName; points: string; topic: string; grounds: [string, string, string, string] };
 
 /** Text on the left, the play on the right (below it on a phone). */
@@ -37,7 +37,7 @@ function Page({ c, looks, top, steps, between }: { c: Copy; looks: Looks; top: R
           {top}
           {between}
           {steps}
-          <Info ground={looks.grounds[2]} gets={c.gets} faq={c.faq} />
+          <Info ground={looks.grounds[2]} intro={c.intro} gets={c.gets} faq={c.faq} />
           <End ground={looks.grounds[3]} topic={looks.topic} />
         </main>
       </Shell>

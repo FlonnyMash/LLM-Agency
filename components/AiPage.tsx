@@ -50,7 +50,7 @@ export function AiPage() {
             </div>
           </section>
 
-          <Info ground="pine" gets={c.gets} faq={c.faq} />
+          <Info ground="pine" intro={c.intro} gets={c.gets} faq={c.faq} />
           <End ground="sun" topic="ki" />
         </main>
       </Shell>

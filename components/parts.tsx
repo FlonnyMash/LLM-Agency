@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { siteConfig } from "@/lib/site";
-import { ACTION, HOME, contactFor, link } from "./content";
+import { ACTION, HOME, contactFor, link, services, type Qa } from "./content";
 import { Menu } from "./Menu";
 
 /** Parts every page shares. */
@@ -48,11 +48,15 @@ export function Foot() {
 }
 
 /** What you get, and the questions people ask. */
-export function Info({ ground, gets, faq }: { ground: string; gets: string[]; faq: { q: string; a: string }[] }) {
+export function Info({ ground, intro, gets, faq }: { ground: string; intro: string; gets: string[]; faq: Qa[] }) {
+  const service = (href?: string) => services.find((s) => s.href === href);
   return (
     <section className={`sec info g-${ground}`} data-sec={ground} aria-labelledby="h-info">
       <div className="wrap info__grid" data-p="in">
-        <Heading id="h-info" text="Das bekommen Sie" />
+        <div>
+          <Heading id="h-info" text="Das bekommen Sie" />
+          <p style={{ maxWidth: "34rem", marginTop: "1.2rem" }}>{intro}</p>
+        </div>
         <ul className="gets">
           {gets.map((g) => <li key={g}>{g}</li>)}
         </ul>
@@ -60,7 +64,7 @@ export function Info({ ground, gets, faq }: { ground: string; gets: string[]; fa
           {faq.map((f) => (
             <div key={f.q}>
               <dt>{f.q}</dt>
-              <dd>{f.a}</dd>
+              <dd>{f.a}{f.more && <> <a href={f.more}>Mehr zu {service(f.more)?.name}</a></>}</dd>
             </div>
           ))}
         </dl>

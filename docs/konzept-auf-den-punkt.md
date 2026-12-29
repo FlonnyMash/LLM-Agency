@@ -54,6 +54,27 @@ Regeln: Er schnappt nie beim Tippen und nie bei den Feldern oder dem Senden-Butt
 - **Aus der alten Seite übernommen:** nur Fakten, also Namen, Leistungen, Ort, E-Mail und die Links zu Kontakt, Impressum und Datenschutz.
 - **Aus der Referenz übernommen:** nur Prinzipien, also herabfallende Objekte, sehr große Schrift und ganze Farbwechsel. Inhalte und Farbwelt der Ukraine-Seite passen nicht zu einer Agentur und bleiben außen vor.
 
+## Auffindbarkeit bei Google
+
+Von Luca am 29.12.2026 entschieden: Region ist **München mit Landkreis**. Am stärksten sollen **Webdesign und Werbespiele** werden, danach **Social Media**. Gemessene Suchzahlen gibt es nicht, die Begriffe beruhen auf einer Einschätzung und einem Blick in die Suchergebnisse.
+
+| Seite | Suchbegriffe |
+|---|---|
+| Startseite | Webdesign und Werbespiele bei München, Agentur |
+| Leistungen | alle Leistungen in einem Satz, verlinkt |
+| Websites | Webdesign München, Website, Homepage |
+| Werbespiele | Werbespiel, Advergame, Browserspiel (ohne Ort, weil bundesweit) |
+| Social Media | Social-Media-Agentur bei München, Betreuung |
+| Reels und Fotos | Reels und Fotos für Betriebe in München |
+| Anzeigen | Werbung auf Instagram, Facebook, TikTok |
+| Hosting und SEO | Suchmaschinenoptimierung (SEO), Hosting, Domain |
+| KI und Apps | KI-Automatisierung, Apps |
+
+- **Bestätigte Aussagen für alle Texte:** Das erste Gespräch ist kostenlos. In München und im Landkreis kommen Lisa und Luca zum Kunden, sonst geht es per Video oder Telefon. Webdesign, KI und Werbespiele gibt es bundesweit.
+- **Titel** haben höchstens 60 Zeichen, jede Leistungsseite nennt ihre Leistung in Überschrift oder Einleitung.
+- **Die Startseite behält ihre Überschrift.** Region und Leistungen stehen im Titel und im Satz darunter.
+- **Mehr Text gehört in „Das bekommen Sie“** (Absatz und Fragen). Dieser Abschnitt darf höher werden als der Bildschirm, die Schritte darüber nicht.
+
 ## Technik
 
 - **PixiJS 8** zeichnet eine einzige Fläche hinter der Seite, **Matter.js** rechnet den Haufen. Alle 27 Teile sind im Code gezeichnet, es gibt keine Bilddateien.
@@ -74,8 +95,8 @@ Code: `app/` (Routen und Stile), `components/` (Seiten und Texte), `lib/punkt/` 
 ## Noch offen
 
 1. Auf echten Handys und in Safari testen. Bisher nur in Chrome simuliert.
-2. Impressum vervollständigen: Straße, Postleitzahl, voller Name von Luca, gegebenenfalls USt-ID.
+2. Impressum vervollständigen: Straße, Postleitzahl, voller Name von Luca, gegebenenfalls USt-ID. Danach die Adresse auch in `lib/schema.ts` eintragen und dort `Organization` durch `LocalBusiness` ersetzen.
 3. Datenschutztext juristisch prüfen lassen. Die Abschnitte zu Formular und Spielen sind an die neue Seite angepasst.
 4. E-Mail-Versand des Formulars bei Cloudflare einrichten und mit einer echten Nachricht testen.
-5. Domain webfluence-agency.com verbinden, danach `url` in `lib/site.ts` ändern.
+5. Domain webfluence-agency.com verbinden, danach `url` in `lib/site.ts` ändern und die Seite in der Google Search Console anmelden.
 6. Englische Fassung. `/en/` leitet bis dahin auf die Startseite um.

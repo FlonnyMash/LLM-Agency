@@ -1,5 +1,5 @@
 import { siteConfig } from "@/lib/site";
-import { ACTION, link, services } from "./content";
+import { ACTION, about, link, services } from "./content";
 import { Bar, Foot } from "./parts";
 import { Stage } from "./Stage";
 
@@ -7,16 +7,12 @@ import { Stage } from "./Stage";
  * The home page. All text is HTML; the canvas underneath is decoration
  * and finds its anchors through data-p. The ids match the pieces in lib/punkt/pieces.ts.
  */
+// One line of text per step on a laptop: the dot rolls right underneath.
 const steps = [
   { name: "Sie schreiben uns", text: "Ein paar Sätze reichen: was Sie machen und was Ihnen fehlt." },
-  { name: "Wir sprechen darüber", text: "Wir fragen nach Ziel, Kundschaft und Rahmen." },
+  { name: "Wir sprechen darüber", text: "Kostenlos, bei Ihnen im Betrieb, per Video oder Telefon." },
   { name: "Sie bekommen Plan und Preis", text: "Mit Zeitrahmen. Danach entscheiden Sie in Ruhe." },
   { name: "Wir bauen und betreuen", text: "Nach dem Start bleiben wir dran, wenn Sie das möchten." },
-];
-
-const people = [
-  { name: "Lisa", text: "Marketing und Content: Social Media, Reels, Fotos, Gestaltung und Anzeigen." },
-  { name: "Luca", text: "Web, Technik und KI: Websites, Hosting, Automatisierung, Apps und Werbespiele." },
 ];
 
 export function HomePage() {
@@ -40,7 +36,7 @@ export function HomePage() {
                   </span>
                 </h1>
                 <p className="lead">
-                  Social Media, Websites, Anzeigen und Werbespiele für kleine und mittlere Unternehmen. Von Lisa und Luca aus Putzbrunn bei München.
+                  Ihre Agentur für Webdesign, Werbespiele und Social Media. Für kleine und mittlere Unternehmen in und um München, von Lisa und Luca aus Putzbrunn.
                 </p>
                 <div className="row" data-p="hero-row">
                   <a className="btn" href={link.contact}>{ACTION}</a>
@@ -73,10 +69,10 @@ export function HomePage() {
             <div className="wrap" data-p="duo-in">
               <div className="duo__top">
                 <h2 id="h-duo" className="head">Sie sprechen mit Lisa und Luca.</h2>
-                <p className="lead">Lisa macht Marketing, Luca macht Technik. Mehr Namen müssen Sie sich nicht merken. <a href={link.about}>Mehr über uns</a></p>
+                <p className="lead">Unsere Agentur sind wir zwei: Lisa macht Marketing, Luca macht Technik. Mehr Namen müssen Sie sich nicht merken. <a href={link.about}>Mehr über uns</a></p>
               </div>
               <ul className="heads">
-                {people.map((p) => (
+                {about.people.map((p) => (
                   <li key={p.name}>
                     <i data-p="head" aria-hidden="true" />
                     <div>
