@@ -20,3 +20,20 @@ export const slab = (g: Graphics, x: number, y: number, w: number, h: number, r:
   }
   return g.poly(pts);
 };
+
+/** The same card with its upper left corner bitten off: three scallops, like a biscuit. */
+export const bitten = (g: Graphics, x: number, y: number, w: number, h: number, r: number, b: number) => {
+  const pts: number[] = [];
+  for (const [cx, cy, a] of [[x + w - r, y + r, -0.5], [x + w - r, y + h - r, 0], [x + r, y + h - r, 0.5]]) {
+    for (let i = 0; i <= 12; i++) {
+      const t = (a + (i / 12) * 0.5) * Math.PI;
+      pts.push(cx + Math.cos(t) * r, cy + Math.sin(t) * r);
+    }
+  }
+  for (let i = 0; i <= 48; i++) {
+    const t = (1 - i / 48) * (Math.PI / 2);
+    const d = b * (0.8 + 0.2 * Math.abs(Math.sin(t * 6)));
+    pts.push(x + Math.cos(t) * d, y + Math.sin(t) * d);
+  }
+  return g.poly(pts);
+};

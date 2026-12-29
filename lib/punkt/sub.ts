@@ -16,7 +16,9 @@ type Ground = keyof typeof GROUND;
 const isDark = (g: Ground) => g === "pine" || g === "blue";
 
 export type Pose = Vec & { r: number };
-export type BallPose = Pose & { look?: Vec; lid?: number };
+/** open: 0 shut, 1 wide. dir: where the mouth points, in radians. */
+export type Bite = { open: number; dir: number };
+export type BallPose = Pose & { look?: Vec; lid?: number; bite?: Bite };
 export type Tools = {
   root: HTMLElement;
   canvas: HTMLCanvasElement;
@@ -108,6 +110,35 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
   const under = new Container();
   const over = new Container();
   const main = makeDot();
+  // A mouth, for the one page where the dot is not quite as harmless as it says.
+  const jaw = new Graphics();
+  const teeth = new Graphics();
+  main.dot.addChildAt(jaw, 1);
+  main.dot.addChildAt(teeth, 2);
+  const drawMouth = ({ open, dir }: Bite) => {
+    const half = open * 0.74;
+    const pts = [Math.cos(dir) * -14, Math.sin(dir) * -14];
+    for (let i = 0; i <= 90; i++) {
+      const a = dir + half + (i / 90) * (Math.PI * 2 - half * 2);
+      pts.push(Math.cos(a) * 100, Math.sin(a) * 100);
+    }
+    jaw.clear().poly(pts).fill(WHITE);
+    teeth.clear();
+    if (open < 0.06) {
+      teeth.moveTo(Math.cos(dir) * 24, Math.sin(dir) * 24).lineTo(Math.cos(dir) * 98, Math.sin(dir) * 98).stroke({ width: 7, color: WHITE, alpha: 0.55, cap: "round" });
+      return;
+    }
+    for (const side of [-1, 1]) {
+      const a = dir + half * side;
+      // Teeth stand on the edge of the jaw and point into the gap.
+      const n = { x: Math.sin(a) * side, y: -Math.cos(a) * side };
+      const size = 24 * Math.min(1, open * 2.2);
+      for (const d of [34, 57, 80]) {
+        const at = (k: number) => [Math.cos(a) * k, Math.sin(a) * k];
+        teeth.poly([...at(d - 11), Math.cos(a) * d + n.x * size, Math.sin(a) * d + n.y * size, ...at(d + 11)]).fill(WHITE);
+      }
+    }
+  };
   app.stage.addChild(ground, under, main.dot, over);
 
   let fx: Fx[] = [];
@@ -283,7 +314,18 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
     const rolling = clamp01((speed - 60) / 300);
     main.eye.position.set(lerp(look.x * 34, Math.cos(angle) * 36, rolling), lerp(look.y * 34, Math.sin(angle) * 36, rolling));
     main.pupil.position.set(lerp(look.x, Math.cos(angle), rolling) * 21, lerp(look.y, Math.sin(angle), rolling) * 21);
-    main.eye.scale.y = blinking && !reduced ? 0.12 : 1 - (b.lid ?? 0) * 0.72;
+    main.eye.scale.set(1, blinking && !reduced ? 0.12 : 1 - (b.lid ?? 0) * 0.72);
+    main.body.visible = !b.bite;
+    jaw.visible = teeth.visible = Boolean(b.bite);
+    if (b.bite) {
+      drawMouth(b.bite);
+      // The eye moves up and out of the way of the mouth.
+      const { dir } = b.bite;
+      const up = Math.cos(dir) >= 0 ? dir - Math.PI / 2 : dir + Math.PI / 2;
+      main.eye.scale.set(0.58);
+      main.eye.position.set(Math.cos(up) * 52 - Math.cos(dir) * 6, Math.sin(up) * 52 - Math.sin(dir) * 6);
+      main.pupil.position.set(Math.cos(dir) * 24, Math.sin(dir) * 24);
+    }
 
     // The ground: the newest colour spreads from the ball.
     let top = 0;
@@ -298,6 +340,7 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
       disc(ground, p.x, p.y, Math.pow(w, 1.7) * far * 1.02, 200).fill(GROUND[secs[top].ground]);
     }
     main.body.tint = top < last ? GROUND[secs[top + 1].ground] : isDark(secs[last].ground) ? SUN : PINE;
+    jaw.tint = main.body.tint;
 
     if (enter[last] > 0.985 && last > 0) {
       if (!done && snapped && secs[last].button) {

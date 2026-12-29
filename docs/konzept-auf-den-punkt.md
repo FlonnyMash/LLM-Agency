@@ -39,7 +39,7 @@ Alle Seiten sind gebaut. Am Handy wird überall getippt statt gezogen, und jedes
 | Kontakt | Der Punkt liest beim Ausfüllen mit und jubelt nach dem Absenden. |
 | Impressum, Datenschutz | Ruhig, nur der Punkt hinter der Überschrift. |
 
-### Idee für die Kontaktseite: „Wir beißen nicht“ (noch nicht gebaut)
+### Kontaktseite: „Wir beißen nicht“
 
 1. Unter der Überschrift steht „Keine Sorge, wir beißen nicht.“ Der Punkt sitzt harmlos daneben.
 2. Kommt der Mauszeiger ihm zu nah, reißt er das Maul auf, schnappt zu und stoppt knapp vor dem Zeiger. Am Handy passiert das beim Antippen.
