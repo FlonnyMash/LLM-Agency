@@ -15,7 +15,7 @@ npm run lint
 - `app/`: die Routen (kleine Dateien), `globals.css` mit der gesamten Gestaltung, 404, Sitemap.
 - `components/`: die Seiten. Alle Texte und Links stehen in `content.ts`, Impressum und Datenschutz in `legal.ts`, gemeinsame Teile in `parts.tsx`.
 - `lib/site.ts`: Adresse, Mail und Metadaten. Sobald die eigene Domain verbunden ist, dort `url` ändern.
-- `lib/punkt/`: die PixiJS-Szenen. `scene.ts` ist die Startseite, `sub.ts` das Gerüst der Unterseiten, `play-*.ts` je ein Spiel, `pieces.ts` die gezeichneten Teile.
+- `lib/punkt/`: die PixiJS-Szenen. `scene.ts` ist die Startseite, `sub.ts` das Gerüst der Unterseiten, `play-*.ts` je ein Spiel, `pieces.ts` die gezeichneten Teile, `edge.ts` die Farbe der Browserbalken. Wann eine Szene läuft und wann die schlichte Seite steht, entscheidet `components/Stage.tsx`.
 - `functions/api/contact.js`: Cloudflare Pages Function für das Formular (braucht das Mail-Binding `EMAIL`).
 - `public/_redirects`: Umleitungen alter Adressen.
 

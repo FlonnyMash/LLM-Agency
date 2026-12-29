@@ -1,5 +1,6 @@
 import { Application, Container, Graphics, Rectangle, type Texture } from "pixi.js";
 import { disc, slab } from "./disc";
+import { tintSection } from "./edge";
 import { Brush, PINE, WHITE, type Fonts } from "./pieces";
 
 export { disc, slab };
@@ -35,7 +36,11 @@ export const random = (seed: number) => () => {
 export const firstFamily = (v: string, fallback: string) => v.split(",")[0].replace(/["']/g, "").trim() || fallback;
 
 
-/** Starts PixiJS and waits for the two fonts that are drawn into textures. */
+/**
+ * Starts PixiJS and waits for the two fonts that are drawn into textures. WebGL on a graphics chip or
+ * nothing: PixiJS would fall back to drawing on the processor, which is slow, and the Googlebot, which has
+ * no WebGL and never scrolls, would see most of the text faded out. If this fails, the plain page stays.
+ */
 export async function boot(dpr: number, background: number) {
   const css = getComputedStyle(document.documentElement);
   const fonts: Fonts = {
@@ -44,7 +49,7 @@ export async function boot(dpr: number, background: number) {
   };
   const app = new Application();
   await Promise.all([
-    app.init({ background, antialias: true, resolution: dpr, autoDensity: true, autoStart: false, sharedTicker: false, preference: "webgl", width: innerWidth, height: innerHeight }),
+    app.init({ background, antialias: true, resolution: dpr, autoDensity: true, autoStart: false, sharedTicker: false, preference: ["webgl"], failIfMajorPerformanceCaveat: true, width: innerWidth, height: innerHeight }),
     document.fonts.load(`900 20px "${fonts.display}"`).catch(() => undefined),
     document.fonts.load(`600 20px "${fonts.text}"`).catch(() => undefined),
     document.fonts.load(`500 20px "${fonts.text}"`).catch(() => undefined),
@@ -52,31 +57,26 @@ export async function boot(dpr: number, background: number) {
   return { app, fonts };
 }
 
+/** The browser bars follow the ground on the canvas, so the page runs to the edge of the phone. */
+export const makeEdge = () => ({
+  /** The next colour takes over once it covers most of the screen. */
+  set: (base: number, next: number, t: number) => tintSection(`#${(t > 0.6 ? next : base).toString(16).padStart(6, "0")}`),
+  clear: () => tintSection(""),
+});
+
 /**
- * Safari tints the status bar and the address bar with the page background, other browsers with
- * theme-color. Both follow the ground on the canvas, so the page runs to the edge of the phone.
- * Inline and important, because dark mode extensions repaint the background from the stylesheet.
+ * The sections are taller while a scene runs. So before it starts or ends, "reading" notes which block is
+ * in the window and how far into it the visitor is, and "backTo" returns there: after a link to /#ablauf,
+ * for somebody who has scrolled on while the scene was loading, and when a phone is turned.
  */
-export const makeEdge = () => {
-  const els = [document.documentElement, document.body];
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  const before = meta?.content ?? "";
-  let now = -1;
-  return {
-    /** The next colour takes over once it covers most of the screen. */
-    set(base: number, next: number, t: number) {
-      const c = t > 0.6 ? next : base;
-      if (c === now) return;
-      now = c;
-      const hex = `#${c.toString(16).padStart(6, "0")}`;
-      els.forEach((e) => e.style.setProperty("background-color", hex, "important"));
-      if (meta) meta.content = hex;
-    },
-    clear() {
-      els.forEach((e) => e.style.removeProperty("background-color"));
-      if (meta) meta.content = before;
-    },
-  };
+export const reading = (blocks: HTMLElement[]) => {
+  const at = blocks.filter((e) => e.getBoundingClientRect().top < innerHeight / 2).at(-1) ?? blocks[0];
+  const r = at.getBoundingClientRect();
+  return { at, share: -r.top / r.height };
+};
+export const backTo = ({ at, share }: ReturnType<typeof reading>) => {
+  const r = at.getBoundingClientRect();
+  window.scrollBy(0, r.top + share * r.height);
 };
 
 /**

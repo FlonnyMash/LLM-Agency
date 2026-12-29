@@ -1,5 +1,5 @@
-/* Webfluence Agency. Without data-live (no JavaScript, no WebGL) every section is a normal coloured
-   block. With it the sections turn transparent and the canvas paints the ground underneath. */
+/* Webfluence Agency. Without data-live (no JavaScript, no WebGL, a phone on its side) every section is a normal
+   coloured block. With it the sections turn transparent and the canvas paints the ground underneath. */
 
 :root {
   --pine: #123a2c;
@@ -36,6 +36,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .page { position: relative; }
 .canvas { position: fixed; inset: 0 0 auto 0; height: 100vh; height: 100lvh; z-index: 0; }
 .canvas canvas { position: absolute; inset: 0; display: block; user-select: none; -webkit-user-select: none; }
+/* Empty, it would lie over every link of the plain page. */
+.page:not([data-live]) .canvas { display: none; }
 /* Phones: the canvas lies on the page and glides along with the text, see makeSheet in core.ts. */
 .canvas[data-glide] { position: absolute; inset: 0; height: auto; overflow: hidden; overflow: clip; pointer-events: none; }
 .canvas[data-glide] canvas { inset: 0 auto auto 0; pointer-events: auto; will-change: transform; }
@@ -417,10 +419,13 @@ h3 { font: 900 clamp(1.35rem, 2vw, 1.9rem)/1.05 var(--display); letter-spacing: 
   [data-live] .panel p { display: none; }
 }
 
-/* Without the scene the belt has nothing to carry and the step cards stand still in a grid. */
-.page:not([data-live]) :is(.work__belt, .trays) { display: none; }
+/* Without the scene the belt has nothing to carry, the plays leave no gap, and the step cards stand still in a grid. */
+.page:not([data-live]) :is(.work__belt, .trays, .aim__field) { display: none; }
+.page:not([data-live]) .hero { padding-bottom: 2rem; }
 .page:not([data-live]) .ride__track { flex-wrap: wrap; margin-top: 2rem; }
-.page:not([data-live]) .ride__track li { flex: 1 1 18rem; min-height: 0; }
+@media (min-width: 861px) {
+  .page:not([data-live]) .ride__track li { flex: 1 1 18rem; min-height: 0; }
+}
 
 /* Phones and tablets have no sling, so nothing explains it there. */
 @media (max-width: 860px), (hover: none) and (pointer: coarse) {
@@ -509,7 +514,7 @@ h3 { font: 900 clamp(1.35rem, 2vw, 1.9rem)/1.05 var(--display); letter-spacing: 
 [data-live] .gaugesec { height: 330vh; }
 [data-live] .gaugesec .sec__pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; }
 [data-live] .gaugesec__in { height: 100%; grid-template-rows: auto minmax(0, 1fr); }
-[data-live] .gauge { align-self: end; aspect-ratio: 2 / 1; margin-bottom: 1.5rem; }
+[data-live] .gauge { align-self: end; width: min(100% - 1.5rem, 118vh, 70rem); aspect-ratio: 2 / 1; margin-bottom: 1.5rem; }
 [data-live] .gauge li { position: absolute; left: 50%; bottom: 6%; width: 56%; max-width: none; translate: -50% 0; text-align: center; opacity: 0; transition: opacity 160ms var(--ease); }
 [data-live] .gauge li[data-now="true"] { opacity: 1; }
 
@@ -612,7 +617,7 @@ h3 { font: 900 clamp(1.35rem, 2vw, 1.9rem)/1.05 var(--display); letter-spacing: 
   .gauge h3 { font-size: 1.5rem; }
   .gauge p { font-size: 1rem; line-height: 1.35; }
   /* Room for the dot: it sits outside the arc, and on the upper edge of the mock. */
-  [data-live] .gauge { width: calc(100% - 1.5rem); align-self: center; margin-bottom: 20vh; }
+  [data-live] .gauge { width: calc(100% - clamp(1.5rem, 5vw, 3rem)); align-self: center; margin-bottom: 20vh; }
   .mock { margin-top: 1.4rem; }
   [data-live] .gauge li { width: 88%; bottom: auto; top: calc(100% + 1.4rem); }
   .us .heads { margin-top: 7rem; gap: 5.4rem; }
