@@ -357,6 +357,17 @@ h3 { font: 900 clamp(1.35rem, 2vw, 1.9rem)/1.05 var(--display); letter-spacing: 
 @media (min-width: 861px) and (max-height: 720px) {
   .work .hint, .work .lead { font-size: 1rem; }
 }
+/* Low windows, a laptop with an enlarged display for one: the buttons under the headline and all four steps have to fit. */
+@media (min-width: 861px) and (max-height: 640px), (min-width: 861px) and (max-width: 1150px) and (max-height: 720px) {
+  .hero .big { font-size: clamp(3rem, min(10vw, 22vh), 10rem); }
+  .way__pin { padding-top: calc(var(--clear) + 0.9rem); }
+  .way__grid { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .steps li { padding-top: 2.3rem; }
+  .steps li > div { padding: 0.45rem clamp(3rem, 6vw, 5rem) 0 0; }
+  .steps li:nth-child(even) > div { padding: 0.45rem 0 0 clamp(3rem, 6vw, 5rem); }
+  .steps h3 { font-size: clamp(1.25rem, 1.8vw, 1.6rem); }
+  .steps p { margin-top: 0.1rem; font-size: 1rem; line-height: 1.35; }
+}
 
 @media (max-width: 860px) {
   .sec .big { font-size: clamp(2.7rem, 13.6vw, 6rem); }
