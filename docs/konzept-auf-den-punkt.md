@@ -13,9 +13,8 @@ Der Schlusspunkt der Überschrift ist eine Spielfigur mit einem Auge. Er bringt 
 | 1. Chaos (Rosa) | 27 Teile fallen ins Bild: unbeantwortete Kommentare, Anzeigen, 404-Fenster, Ladebalken. Der Punkt landet hinter „Ihr Marketing auf den Punkt“. | Teile greifen und werfen, am Handy antippen | So fühlt sich Marketing nebenbei an |
 | 2. Sortieren (Tanne) | Die Teile werden schwerelos. Der Punkt rollt los, und hinter ihm stapelt sich jedes Teil in seine Leistung. | „Chaos sortieren“ spielt die Szene ab, jeder Stapel zeigt seinen Text | Sieben Leistungen, klar geordnet |
 | 3. Lisa und Luca (Gelb) | Der Punkt teilt sich in zwei große Figuren, die dem Mauszeiger nachschauen. | Zuschauen lassen | Zwei Menschen, zwei Schwerpunkte |
-| 4. Mashed Games (Orange) | Der Punkt setzt sich auf den Bildrand der Referenz. | Demo spielen, Website ansehen | Eigenes Projekt von Luca, kein Kundenauftrag |
-| 5. Ablauf (Blau) | Der Punkt rollt eine Kugelbahn mit vier Schritten hinunter und sammelt Punkte. | Scrollen steuert die Kugel, auch rückwärts | So läuft ein Projekt |
-| 6. Kontakt (Rosa) | Der Punkt prallt auf den Button, springt hinter „Schreiben Sie uns, was ansteht“ und löst Konfetti aus. | Anfragen | Zwölf von zwölf Punkten |
+| 4. Ablauf (Blau) | Der Punkt rollt eine Kugelbahn mit vier Schritten hinunter und sammelt Punkte. | Scrollen steuert die Kugel, auch rückwärts | So läuft ein Projekt |
+| 5. Kontakt (Rosa) | Der Punkt prallt auf den Button, springt hinter „Schreiben Sie uns, was ansteht“ und löst Konfetti aus. | Anfragen | Zwölf von zwölf Punkten |
 
 **Farbregel:** Der Punkt trägt immer die Farbe der nächsten Szene. Beim Wechsel läuft sie aus ihm heraus und füllt den Bildschirm.
 
@@ -23,7 +22,7 @@ Der Schlusspunkt der Überschrift ist eine Spielfigur mit einem Auge. Er bringt 
 
 Der Punkt ist überall dabei, aber jede Seite bekommt ihr eigenes Spiel, passend zur Leistung. Die Kugelbahn gibt es nur auf der Startseite.
 
-Alle Seiten sind gebaut. Am Handy wird überall getippt statt gezogen, und jedes Spiel macht sich nach ein paar Sekunden selbst einmal vor. Mashed Games steht als Referenz auf der Startseite und unter „Über uns“, die ausführliche Vorstellung ist auf der Seite Werbespiele.
+Alle Seiten sind gebaut. Am Handy wird überall getippt statt gezogen, und jedes Spiel macht sich nach ein paar Sekunden selbst einmal vor. Mashed Games steht als Referenz unter „Über uns“, die ausführliche Vorstellung ist auf der Seite Werbespiele. Auf der Startseite kommt es bewusst nicht vor.
 
 | Seite | Spielidee |
 |---|---|

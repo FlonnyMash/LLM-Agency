@@ -177,8 +177,8 @@ export function create(t: Tools): Play {
     t.canvas.setPointerCapture(e.pointerId);
     t.canvas.style.cursor = "grabbing";
   }, o);
-  // Only a finger that starts on the dot is kept from scrolling.
-  t.canvas.addEventListener("touchstart", (e) => {
+  // Only a finger that starts on the dot is kept from scrolling. Without a sling nothing listens: the browser would wait for it before every scroll.
+  if (!t.touch) t.canvas.addEventListener("touchstart", (e) => {
     const f = e.touches[0];
     if (state === "aim" || grab(f.clientX, f.clientY)) e.preventDefault();
   }, { passive: false, signal: t.signal });

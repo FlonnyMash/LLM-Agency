@@ -52,6 +52,83 @@ export async function boot(dpr: number, background: number) {
   return { app, fonts };
 }
 
+/**
+ * Safari tints the status bar and the address bar with the page background, other browsers with
+ * theme-color. Both follow the ground on the canvas, so the page runs to the edge of the phone.
+ * Inline and important, because dark mode extensions repaint the background from the stylesheet.
+ */
+export const makeEdge = () => {
+  const els = [document.documentElement, document.body];
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  const before = meta?.content ?? "";
+  let now = -1;
+  return {
+    /** The next colour takes over once it covers most of the screen. */
+    set(base: number, next: number, t: number) {
+      const c = t > 0.6 ? next : base;
+      if (c === now) return;
+      now = c;
+      const hex = `#${c.toString(16).padStart(6, "0")}`;
+      els.forEach((e) => e.style.setProperty("background-color", hex, "important"));
+      if (meta) meta.content = hex;
+    },
+    clear() {
+      els.forEach((e) => e.style.removeProperty("background-color"));
+      if (meta) meta.content = before;
+    },
+  };
+};
+
+/**
+ * Where the canvas lies. On a wide screen it is fixed to the window. A phone scrolls the page on a
+ * thread of its own, and while Safari moves its bars it tells the page only about ten times a second
+ * how far: the text glides on, a fixed canvas stands still and jumps after it. So on a phone the
+ * canvas lies on the page and glides along with the text; every drawn frame puts it back into the
+ * window, and the spare strips above and below cover the way until then. While a section is pinned
+ * the canvas is fixed like the section. Everything on it is drawn in window coordinates either way.
+ */
+export const makeSheet = (app: Application, root: HTMLElement, host: HTMLElement, touch: boolean) => {
+  const { style } = app.canvas;
+  let pins: HTMLElement[] = [];
+  let phone = false;
+  const sheet = {
+    /** Height of the strip above and below the window. */
+    spare: 0,
+    /** True while the canvas glides with the page. */
+    glides: false,
+    size(W: number, H: number, narrow: boolean) {
+      phone = touch && narrow;
+      delete host.dataset.glide;
+      const high = Math.max(H, host.clientHeight);
+      if (phone) host.dataset.glide = "true";
+      sheet.spare = phone ? Math.round(high * 0.2) : 0;
+      pins = phone ? [...root.querySelectorAll<HTMLElement>('.pin, [class*="__pin"]')].filter((e) => getComputedStyle(e).position === "sticky") : [];
+      app.renderer.resize(W, high + sheet.spare * 2);
+      app.stage.y = sheet.spare;
+      if (!phone) style.position = style.transform = "";
+      sheet.look();
+    },
+    /** At the start of a frame: is a pinned section in the window? */
+    look() {
+      sheet.glides = phone && !pins.some((e) => {
+        const r = (e.parentElement ?? e).getBoundingClientRect();
+        return r.top <= 0 && r.bottom >= e.offsetHeight;
+      });
+    },
+    /** Right before drawing. */
+    place() {
+      if (!phone) return;
+      const y = (sheet.glides ? -root.getBoundingClientRect().top : 0) - sheet.spare;
+      style.position = sheet.glides ? "absolute" : "fixed";
+      style.transform = `translate3d(0, ${y}px, 0)`;
+    },
+    clear() {
+      delete host.dataset.glide;
+    },
+  };
+  return sheet;
+};
+
 /** Draws something once and keeps it as a texture. */
 export const baker = (app: Application, fonts: Fonts, dpr: number, touch: boolean, sharp = 1.4) => (w: number, h: number, draw: (b: Brush) => void): Texture => {
   const res = dpr * sharp;

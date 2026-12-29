@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, type Application, type Texture } from "pixi.js";
-import { arc, baker, boot, bounce, clamp, clamp01, disc, lerp, makeDot, part, slot, smooth, type Vec } from "./core";
+import { arc, baker, boot, bounce, clamp, clamp01, disc, lerp, makeDot, makeEdge, makeSheet, part, slot, smooth, type Vec } from "./core";
 import { BLUE, FIRE, PAPER, PINE, ROSE, SUN, WHITE, drawToken, type Brush } from "./pieces";
 
 /**
@@ -58,6 +58,14 @@ export type Play = {
 };
 type Fx = { s: Sprite; vx: number; vy: number; vr: number; g: number; life: number };
 
+/**
+ * On a phone nothing is pinned: a heading is read while it is still on its way up. So the dot lands
+ * before the text appears, else it would fly behind the letters, and the new colour is there sooner.
+ * "end" is the last section, where it hits the button first. All in parts of a section's entry.
+ */
+const PHONE = { land: 0.42, end: 0.62, wipe: [0.1, 0.5], text: [0.38, 0.58] } as const;
+const WIDE = { land: 1, end: 1, wipe: [0.15, 0.7], text: [0.5, 0.82] } as const;
+
 const PLAYS: Record<string, () => Promise<{ create: (t: Tools) => Play }>> = {
   aim: () => import("./play-aim"),
   belt: () => import("./play-belt"),
@@ -101,6 +109,8 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
   app.renderer.events.autoPreventDefault = false;
   canvas.style.touchAction = "auto";
   root.dataset.live = "true";
+  const edge = makeEdge();
+  const sheet = makeSheet(app, root, host, touch);
 
   const bake = baker(app, fonts, dpr, touch);
   const plus = [PINE, WHITE].map((c) => bake(44, 30, (b) => b.text("+1", 0, 0, 28, c, { display: true })));
@@ -174,11 +184,17 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
       force = 4;
     },
   };
+  // The height of the window with all browser bars shown. Unlike innerHeight it never jumps while scrolling.
+  const probe = document.createElement("i");
+  probe.style.cssText = "position:fixed;top:0;width:0;height:100vh;height:100svh;visibility:hidden";
+  host.appendChild(probe);
+  let low = innerHeight;
   const measure = () => {
+    low = probe.offsetHeight || innerHeight;
     tools.W = document.documentElement.clientWidth;
     tools.H = innerHeight;
     tools.phone = tools.W <= 860;
-    app.renderer.resize(tools.W, Math.max(tools.H, host.clientHeight));
+    sheet.size(tools.W, tools.H, tools.phone);
   };
   measure();
   const play = playModule?.create(tools);
@@ -215,6 +231,9 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
   let look: Vec = { x: 0.6, y: 0.5 };
   let done = false;
   let lastScroll = scrollY;
+  /** Phone: how far the eased scroll position is behind the real one, in px. */
+  let lag = 0;
+  let lagging = 0;
   let prev = performance.now();
   let raf = 0;
 
@@ -229,13 +248,28 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - prev) / 1000);
     prev = now;
-    const { W, H } = tools;
+    const { W, H, phone } = tools;
+    const when = phone ? PHONE : WIDE;
+    const high = phone ? low : H;
     const moved = scrollY - lastScroll;
     lastScroll = scrollY;
+    sheet.look();
 
-    let settling = false;
+    // A finger scrolls in uneven steps. The whole flight uses one eased offset, else the dot jitters.
+    // Eased twice: at the start of a swipe Safari reports a new position only every 100 ms.
+    if (phone && snapped && !reduced) {
+      const keep = Math.exp(-dt * 18);
+      lagging = clamp(lagging + moved, -H, H) * keep;
+      lag = clamp(lag + moved, -H, H) * keep + lagging * (1 - keep);
+      if (Math.abs(lag) + Math.abs(lagging) < 0.3) lag = lagging = 0;
+    } else lag = lagging = 0;
+    let settling = lag !== 0;
     secs.forEach((x, i) => {
       if (!i) return;
+      if (phone) {
+        enter[i] = clamp01((1 - (x.el.getBoundingClientRect().top + lag) / low - x.hold) / (1 - x.hold));
+        return;
+      }
       // data-hold: the section before stays as it is for the first part of the way.
       const goal = clamp01((1 - x.el.getBoundingClientRect().top / H - x.hold) / (1 - x.hold));
       const d = goal - enter[i];
@@ -246,29 +280,33 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
       }
     });
     const step = (t: number) => (reduced ? (t > 0.5 ? 1 : 0) : t);
-    const wipes = enter.map((e, i) => (i ? step(part(e, [0.15, 0.7])) : 1));
+    const wipes = enter.map((e, i) => (i ? step(part(e, when.wipe)) : 1));
 
     // Where the ball rests, following the headings from section to section.
     const seat = (i: number): Pose => play?.station?.(i) ?? slot(secs[i].dot);
     let rest = seat(0);
     for (let i = 1; i <= last; i++) {
       if (enter[i] <= 0) break;
-      const from = { ...rest, y: Math.max(rest.y, -60) };
-      const to = seat(i);
-      const t = reduced ? wipes[i] : enter[i];
       const btn = secs[i].button;
+      const t = reduced ? wipes[i] : clamp01(enter[i] / (btn && i === last ? when.end : when.land));
+      // In the air it follows the eased scroll position, on a heading the real one. A canvas that glides with the page is smooth already.
+      const air = sheet.glides ? 0 : lag * smooth(part(t, [0, 0.25])) * (1 - smooth(part(t, [0.6, 1])));
+      // It enters from above the window. On a gliding canvas that point has to be eased with the page, too.
+      const from = { ...rest, y: sheet.glides ? Math.max(rest.y, Math.min(40, -60 - lag)) : Math.max(rest.y + air, -60) };
+      const seated = seat(i);
+      const to = { ...seated, y: seated.y + air };
       if (btn && i === last) {
         const b = btn.getBoundingClientRect();
-        const r = clamp(H * 0.026, 15, 24);
-        const hit = { x: b.left + b.width / 2, y: b.top - r };
+        const r = clamp(high * 0.026, 15, 24);
+        const hit = { x: b.left + b.width / 2, y: b.top - r + air };
         const HIT = 0.74;
         const f = t < HIT ? t / HIT : (t - HIT) / (1 - HIT);
         rest = t < HIT
           ? { x: lerp(from.x, hit.x, f), y: lerp(from.y, hit.y, f * f), r: lerp(from.r, r, f) }
-          : { ...arc(hit, to, f, H * 0.16), r: lerp(r, to.r, f) };
+          : { ...arc(hit, to, f, high * (phone ? 0.04 : 0.16)), r: lerp(r, to.r, f) };
         const press = reduced ? 0 : Math.max(0, 1 - Math.abs(t - HIT) / 0.05);
         btn.style.transform = press ? `translateY(${(press * 7).toFixed(1)}px) scale(${(1 + press * 0.03).toFixed(3)}, ${(1 - press * 0.12).toFixed(3)})` : "";
-      } else rest = { ...arc(from, to, smooth(t), H * 0.07), r: lerp(from.r, to.r, smooth(t)) };
+      } else rest = { ...arc(from, to, smooth(t), high * 0.07), r: lerp(from.r, to.r, smooth(t)) };
     }
 
     const info: FrameInfo = { enter, rest, scrolled: moved };
@@ -308,7 +346,7 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
     }
     pos = p;
     squash *= Math.exp(-dt * 7);
-    const stretch = reduced ? 0 : clamp(Math.abs(dy) / Math.max(dt, 0.008) / 5200, 0, 0.16);
+    const stretch = reduced ? 0 : clamp(Math.abs(sheet.glides ? dy + moved : dy) / Math.max(dt, 0.008) / 5200, 0, 0.16);
     main.dot.position.set(p.x, p.y + b.r * squash * 0.35);
     main.dot.scale.set((b.r / 100) * (1 + squash * 0.35 - stretch), (b.r / 100) * (1 - squash * 0.35 + stretch));
     const rolling = clamp01((speed - 60) / 300);
@@ -334,22 +372,23 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
     });
     const CH = app.screen.height;
     const w = wipes[top];
-    ground.clear().rect(0, 0, W, CH).fill(GROUND[secs[w >= 1 ? top : top - 1].ground]);
+    ground.clear().rect(0, -sheet.spare, W, CH).fill(GROUND[secs[w >= 1 ? top : top - 1].ground]);
+    edge.set(GROUND[secs[Math.max(0, top - 1)].ground], GROUND[secs[top].ground], w);
     if (w < 1) {
-      const far = Math.hypot(Math.max(p.x, W - p.x), Math.max(p.y, CH - p.y));
+      const far = Math.hypot(Math.max(p.x, W - p.x), Math.max(p.y + sheet.spare, CH - sheet.spare - p.y));
       disc(ground, p.x, p.y, Math.pow(w, 1.7) * far * 1.02, 200).fill(GROUND[secs[top].ground]);
     }
     main.body.tint = top < last ? GROUND[secs[top + 1].ground] : isDark(secs[last].ground) ? SUN : PINE;
     jaw.tint = main.body.tint;
 
-    if (enter[last] > 0.985 && last > 0) {
+    if (enter[last] > (phone ? when.end : 0.985) && last > 0) {
       if (!done && snapped && secs[last].button) {
         const s = slot(secs[last].dot);
         squash = 0.8;
         tools.confetti(s.x, s.y);
       }
       done = true;
-    } else if (enter[last] < 0.8) done = false;
+    } else if (enter[last] < (phone ? 0.5 : 0.8)) done = false;
     fx = fx.filter((f) => {
       f.life -= dt;
       if (f.life <= 0) {
@@ -365,10 +404,11 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
     });
 
     secs.forEach((x, i) => {
-      const inn = i ? (reduced ? wipes[i] : part(enter[i], [0.5, 0.82])) : 1;
+      const inn = i ? (reduced ? wipes[i] : part(enter[i], when.text)) : 1;
       const out = i < last ? (reduced ? wipes[i + 1] : part(enter[i + 1], [0, 0.28])) : 0;
       fade(x.inner, Math.min(inn, 1 - out));
     });
+    sheet.place();
     app.render();
     snapped = true;
   };
@@ -378,6 +418,9 @@ export async function mountSub(root: HTMLElement, signal: AbortSignal): Promise<
     cancelAnimationFrame(raf);
     ro.disconnect();
     delete root.dataset.live;
+    edge.clear();
+    sheet.clear();
+    probe.remove();
     app.destroy({ removeView: true }, { children: true, texture: true });
   };
 }

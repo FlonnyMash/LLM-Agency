@@ -7,9 +7,10 @@ import "./globals.css";
 const gabarito = Gabarito({ subsets: ["latin"], weight: ["900"], variable: "--font-gabarito", display: "swap" });
 const onest = Onest({ subsets: ["latin"], variable: "--font-onest", display: "swap" });
 
-export const viewport: Viewport = { themeColor: "#ffb0cf", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#ffb0cf", width: "device-width", initialScale: 1, viewportFit: "cover", colorScheme: "only light" };
 
-export const metadata: Metadata = { metadataBase: new URL(siteConfig.url), icons: { icon: "/favicon.svg" } };
+// The page has one set of colours. The lock asks Dark Reader not to darken them.
+export const metadata: Metadata = { metadataBase: new URL(siteConfig.url), icons: { icon: "/favicon.svg" }, other: { "darkreader-lock": "true" } };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, type Texture } from "pixi.js";
 import Matter from "matter-js";
-import { BLUE, FIRE, PIECES, PINE, ROSE, SUN, WHITE, drawToken, type PieceDef } from "./pieces";
-import { ROLLS, STEP, TAU, arc, back, baker, boot, bounce, clamp, clamp01, disc, lerp, lineOf, makeDot, mix, onWay, part, random, rollRadius, slot, smooth, type Ramp, type Vec } from "./core";
+import { BLUE, PIECES, PINE, ROSE, SUN, WHITE, drawToken, type PieceDef } from "./pieces";
+import { ROLLS, STEP, TAU, arc, back, baker, boot, bounce, clamp, clamp01, disc, lerp, lineOf, makeDot, makeEdge, makeSheet, mix, onWay, part, random, rollRadius, slot, smooth, type Ramp, type Vec } from "./core";
 
 /**
  * "Auf den Punkt": the full stop of the headline is a character. It sorts the marketing clutter
@@ -24,7 +24,12 @@ type Piece = {
   guided: boolean;
   from: { x: number; y: number; a: number };
   float: Vec;
+  /** Phone only: the lane it waits in, how it leans there, and a nudge after a tap (0..1). */
+  lane: number;
+  lean: Vec;
+  nudge: number;
 };
+type Pose = { x: number; y: number; a: number; s: number };
 type Fx = { sprite: Sprite; vx: number; vy: number; vr: number; g: number; life: number; fade: number };
 
 
@@ -34,6 +39,9 @@ const WIPE = [0.17, 0.31] as const;
 const DROP = [0.3, 0.36] as const;
 const ROLL = [0.36, 0.84] as const;
 const FLOAT_AT = 0.19;
+/** On a phone the text is read on its way up, so the dot is there before a section fills the window. In parts of its entry; the sub pages use the same end. */
+const PHONE = { duo: 0.7, way: 0.8, end: 0.62 } as const;
+const LANES = 3;
 
 export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promise<() => void> {
   const all = (name: string) => [...root.querySelectorAll<HTMLElement>(`[data-p="${name}"]`)];
@@ -45,7 +53,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
   const host = one("canvas");
   const el = {
     stage: one("stage"), hero: one("hero"), heroSlot: one("hero-slot"), heroRow: one("hero-row"), sort: one("sort"), sortHead: one("sort-head"),
-    duo: one("duo"), duoIn: one("duo-in"), ref: one("ref"), refIn: one("ref-in"), perch: one("perch"), way: one("way"), wayIn: one("way-in"), end: one("end"), endIn: one("end-in"), endSlot: one("end-slot"),
+    duo: one("duo"), duoIn: one("duo-in"), way: one("way"), wayIn: one("way-in"), end: one("end"), endIn: one("end-in"), endSlot: one("end-slot"),
     button: one("button"), num: one("score-num"),
   };
   const lines = all("line");
@@ -70,6 +78,8 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
   app.renderer.events.autoPreventDefault = false;
   canvas.style.touchAction = "auto";
   root.dataset.live = "true";
+  const edge = makeEdge();
+  const sheet = makeSheet(app, root, host, touch);
 
   const bake = baker(app, fonts, dpr, touch);
   const tokenTex = bake(24, 24, (b) => drawToken(b, SUN, PINE));
@@ -99,6 +109,8 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
   const rnd = random(11);
   let W = innerWidth;
   let H = innerHeight;
+  /** The height the journey is measured in: the window with all browser bars shown. innerHeight jumps when Safari folds its bar away. */
+  let view = innerHeight;
   let phone = W <= 860;
   let pileScale = 1;
   let shelfScale = 1;
@@ -108,14 +120,15 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
   const measure = () => {
     W = document.documentElement.clientWidth;
     H = innerHeight;
+    view = el.sort.clientHeight || H; // fills the pinned stage, which is 100svh high
     phone = W <= 860;
     if (phone) {
       // As big as fits under the buttons: loose pieces need about 1.7 times their own area.
-      const free = H - (el.heroRow.offsetTop + el.heroRow.offsetHeight) - 20;
+      const free = view - (el.heroRow.offsetTop + el.heroRow.offsetHeight) - 20;
       const area = PIECES.reduce((sum, d) => (d.phone ? sum + d.w * d.h : sum), 0);
       pileScale = clamp(Math.sqrt((W * Math.max(120, free)) / (area * 1.7)), 0.5, 1.05);
     } else pileScale = clamp(W / 1180, 0.82, 1.3);
-    app.renderer.resize(W, Math.max(H, host.clientHeight));
+    sheet.size(W, H, phone);
     if (!phone && shelves.length) {
       const base = shelves[0].getBoundingClientRect().top;
       const room = base - noteBottom() - 24;
@@ -199,7 +212,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
       const sprite = new Sprite(bake(def.w, def.h, def.draw));
       sprite.anchor.set(0.5);
       pieceLayer.addChild(sprite);
-      return { def, sprite, body, col: order.indexOf(def.svc), row, guided: false, from: { x, y: 0, a: 0 }, float: { x, y: 0 } };
+      return { def, sprite, body, col: order.indexOf(def.svc), row, guided: false, from: { x, y: 0, a: 0 }, float: { x, y: 0 }, lane: 0, lean: { x: 0, y: 0 }, nudge: 1 };
     });
     World.add(engine.world, pieces.map((p) => p.body));
     builtScale = pileScale;
@@ -207,13 +220,29 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
   };
   buildPieces();
 
+  /**
+   * Phone: the loose pieces wait in lanes, in the rows that are still empty. They are dealt in the
+   * order they will be sorted, so the lanes empty evenly, and shuffled within their lane.
+   */
+  let lanes: Piece[][] = [];
+  const dealLanes = () => {
+    const r = random(5);
+    lanes = Array.from({ length: LANES }, () => []);
+    [...pieces].sort((p, q) => p.col - q.col).forEach((p, i) => {
+      p.lane = i % LANES;
+      p.lean = { x: r() - 0.5, y: r() - 0.5 };
+      const lane = lanes[p.lane];
+      lane.splice(Math.floor(r() * (lane.length + 1)), 0, p);
+    });
+  };
   /** Where each piece hovers between the pile and its shelf: an even scatter, never over a text. */
   const scatter = () => {
-    const top = noteBottom() - el.sort.getBoundingClientRect().top + (phone ? 40 : 60);
-    const shelf = phone ? H - 60 : H - (el.sort.clientHeight - shelfOffset()) - 60;
-    const x0 = phone ? W * 0.6 : W * 0.08;
-    const x1 = phone ? W - 76 : W * 0.92;
-    const nx = phone ? 2 : 8;
+    if (phone) return dealLanes();
+    const top = noteBottom() - el.sort.getBoundingClientRect().top + 60;
+    const shelf = H - (el.sort.clientHeight - shelfOffset()) - 60;
+    const x0 = W * 0.08;
+    const x1 = W * 0.92;
+    const nx = 8;
     const ny = Math.ceil(pieces.length / nx);
     const cells = pieces.map((_, i) => i);
     const r = random(5);
@@ -233,7 +262,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
   scatter();
 
   /* ---------------------------------------------------------------- state -- */
-  const s = { a: 0, toDuo: 0, toRef: 0, toWay: 0, way: 0, toEnd: 0 };
+  const s = { a: 0, toDuo: 0, toWay: 0, way: 0, toEnd: 0 };
   let snapped = false;
   let floating = false;
   let introT = scrollY < H * 0.3 && !reduced ? -0.95 : 1;
@@ -301,6 +330,12 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     Body.setVelocity(b, { x: (Math.random() - 0.5) * power * 0.8, y: -power });
     Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.35);
   };
+  /** Between pile and row a piece is not in the physics world, so a tap makes it wobble in place. */
+  const nudge = (x: number, y: number) => {
+    const far = (p: Piece) => Math.hypot(x - p.sprite.x, y - p.sprite.y);
+    const p = pieces.reduce((a, b) => (far(b) < far(a) ? b : a));
+    if (!reduced && far(p) < 60) p.nudge = 0;
+  };
   const down = (e: PointerEvent) => {
     pressed = { x: e.clientX, y: e.clientY, t: performance.now() };
     if (e.pointerType === "touch") return; // a finger scrolls the page, a tap is handled on release
@@ -347,6 +382,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
       blink = 0;
       return;
     }
+    if (phone && s.a > FLOAT_AT) return nudge(e.clientX, e.clientY);
     const b = dragged?.bodyB ?? at(e.clientX, e.clientY) ?? (e.pointerType === "touch" ? closest(e.clientX, e.clientY, 40) : null);
     if (!b) return;
     kick(b, 15);
@@ -377,7 +413,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
   });
   // A link that is focused by keyboard must be on screen: bring the page to the moment that shows it.
   const stageTop = () => el.stage.getBoundingClientRect().top + scrollY;
-  const stageLen = () => el.stage.offsetHeight - H;
+  const stageLen = () => el.stage.offsetHeight - view;
   el.sort.addEventListener("focusin", (e) => {
     if ((e.target as HTMLElement).matches(":focus-visible") && s.a < 0.95) window.scrollTo(0, stageTop() + stageLen() * 0.98);
   }, opts);
@@ -443,7 +479,6 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
       if (p.guided) continue;
       Sleeping.set(p.body, false);
       p.body.frictionAir = on ? 0.09 : 0.012;
-      p.body.isSensor = on && phone; // a narrow screen has no room to bump around in
       if (on) Body.setAngularVelocity(p.body, (Math.random() - 0.5) * 0.06);
     }
   };
@@ -465,14 +500,43 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     return { x: r.left + r.width / 2, y: y - 3, s: shelfScale };
   };
 
+  /** A column is sorted when the ball has just rolled past it. */
+  const passOf = (i: number) => lerp(ROLL[0], ROLL[1], (i + 0.95) / cols.length);
+
+  /** Phone: the place of a loose piece while the rows before `first` are taken. */
+  const lanePose = (p: Piece, first: number, rows: DOMRect[]): Pose => {
+    const top = rows[first].top;
+    const wide = (rows[0].width - 42) / LANES; // the ball rolls down the right edge
+    const mates = lanes[p.lane].filter((o) => o.col >= first);
+    const high = (rows[rows.length - 1].bottom - top) / mates.length;
+    const size = Math.min(pileScale, (wide - 16) / p.def.w, (high - 14) / p.def.h);
+    return {
+      x: rows[0].left + wide * (p.lane + 0.5) + p.lean.x * 0.6 * (wide - p.def.w * size),
+      y: top + high * (mates.indexOf(p) + 0.5) + p.lean.y * 0.6 * (high - p.def.h * size),
+      a: (p.lean.x + p.lean.y) * 0.3,
+      s: size,
+    };
+  };
+  const blend = (a: Pose, b: Pose, t: number): Pose => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), a: lerp(a.a, b.a, t), s: lerp(a.s, b.s, t) });
+  /** Phone: out of the pile into the lanes, then down by one row each time before a row is filled. */
+  const loosePose = (p: Piece, sa: number, rows: DOMRect[]): Pose => {
+    let first = 0;
+    while (first < p.col && sa > passOf(first) - 0.01) first++;
+    let pose = lanePose(p, first, rows);
+    if (first < p.col) pose = blend(pose, lanePose(p, first + 1, rows), smooth(clamp01((sa - passOf(first) + 0.042) / 0.032)));
+    const wait = FLOAT_AT + 0.03 * (lanes[p.lane].indexOf(p) / lanes[p.lane].length);
+    return blend({ ...p.from, s: pileScale }, pose, smooth(part(sa, [wait, wait + 0.08])));
+  };
+
   const updatePieces = (sa: number, dt: number) => {
     const n = cols.length;
+    const loose = phone && !reduced && sa > FLOAT_AT;
+    const rows = loose ? cols.map((c) => c.getBoundingClientRect()) : [];
     let done = 0;
     for (let i = 0; i < n; i++) {
-      // A column is sorted when the ball has just rolled past it.
-      const pass = lerp(ROLL[0], ROLL[1], (i + 0.95) / n);
+      const pass = passOf(i);
       const colQ = clamp01((sa - pass + 0.05) / 0.08);
-      const on = reduced ? sa > FLOAT_AT : colQ > 0.9;
+      const on = reduced ? sa > FLOAT_AT : phone ? sa > pass - 0.006 : colQ > 0.9;
       if (on !== sorted[i]) {
         sorted[i] = on;
         cols[i].dataset.on = String(on);
@@ -487,31 +551,38 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
       if (colHop[i] < 1) colHop[i] = Math.min(1, colHop[i] + dt / 0.6);
       for (const p of pieces) {
         if (p.col !== i) continue;
-        const q = reduced ? (on ? 1 : 0) : clamp01((sa - pass + 0.05 - p.row * 0.008) / 0.056);
-        if (q > 0 && !p.guided) {
+        // Quicker on a phone: everything lies still for a moment before the next row starts.
+        const q = reduced ? (on ? 1 : 0) : phone ? clamp01((sa - pass + 0.044 - p.row * 0.006) / 0.036) : clamp01((sa - pass + 0.05 - p.row * 0.008) / 0.056);
+        const held = q > 0 || loose;
+        p.sprite.zIndex = q > 0 ? 1 : 0;
+        if (p.nudge < 1) p.nudge = Math.min(1, p.nudge + dt / 0.7);
+        if (held && !p.guided) {
           p.guided = true;
-          p.sprite.zIndex = 1;
           if (drag?.bodyB === p.body) release();
           p.from = { x: p.body.position.x, y: p.body.position.y, a: Math.atan2(Math.sin(p.body.angle), Math.cos(p.body.angle)) };
+          // Scrolled on before it has dropped: it comes from below, not down across the headline.
+          if (loose && p.from.y < -60) p.from.y = H + 90;
           World.remove(engine.world, p.body);
-        } else if (q === 0 && p.guided) {
+        } else if (!held && p.guided) {
           p.guided = false;
-          p.sprite.zIndex = 0;
-          Body.setPosition(p.body, p.from);
-          Body.setAngle(p.body, p.from.a);
+          // The body has stayed where it was taken from; the window may have changed since.
+          Body.setPosition(p.body, { x: clamp(p.body.position.x, 30, W - 30), y: Math.min(p.body.position.y, H - 30) });
           Body.setVelocity(p.body, { x: 0, y: 0 });
           p.body.frictionAir = floating ? 0.09 : 0.012;
-          p.body.isSensor = floating && phone;
           Sleeping.set(p.body, false);
           World.add(engine.world, p.body);
         }
         if (p.guided) {
           const t = shelfPose(p);
+          const from = loose ? loosePose(p, sa, rows) : { ...p.from, s: pileScale };
           const k = smooth(q);
+          // The rows on a phone are close together: no swing past the target there.
+          const rise = phone ? 1 - Math.pow(1 - q, 3) : q < 1 ? back(q) : 1;
+          const wobble = p.nudge < 1 ? Math.sin(p.nudge * TAU * 2) * (1 - p.nudge) * 0.35 : 0;
           const hop = colHop[i] < 1 ? Math.sin(clamp01(colHop[i] * 1.5 - p.row * 0.13) * Math.PI) * (phone ? 7 : 8 + p.row * 9) : 0;
-          p.sprite.position.set(lerp(p.from.x, t.x, k), lerp(p.from.y, t.y, q < 1 ? back(q) : 1) - hop);
-          p.sprite.rotation = lerp(p.from.a, 0, k);
-          p.sprite.scale.set(lerp(pileScale, t.s, k));
+          p.sprite.position.set(lerp(from.x, t.x, k), lerp(from.y, t.y, rise) - hop);
+          p.sprite.rotation = lerp(from.a, 0, k) + wobble;
+          p.sprite.scale.set(lerp(from.s, t.s, k));
         } else {
           p.sprite.position.copyFrom(p.body.position);
           p.sprite.rotation = p.body.angle;
@@ -535,7 +606,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
       for (const p of pieces) {
         if (p.guided || drag?.bodyB === p.body) continue;
         const b = p.body;
-        const k = (phone ? 2.4e-5 : 2.3e-5) * b.mass;
+        const k = 2.3e-5 * b.mass;
         b.force.x += clamp(p.float.x - b.position.x, -320, 320) * k;
         b.force.y += clamp(p.float.y - b.position.y, -320, 320) * k;
         Body.setAngularVelocity(b, b.angularVelocity * 0.985 - Math.sin(b.angle) * 0.0009);
@@ -567,23 +638,24 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     const y = scrollY;
     const moved = lastScroll >= 0 ? y - lastScroll : 0;
     lastScroll = y;
+    sheet.look();
 
     // 1 · where the page is
     const aRect = el.stage.getBoundingClientRect();
     const dRect = el.duo.getBoundingClientRect();
-    const rRect = el.ref.getBoundingClientRect();
     const wRect = el.way.getBoundingClientRect();
     const eRect = el.end.getBoundingClientRect();
     const rl = ramps.map((_, i) => rampLine(i));
+    // With the browser bars folded away the last section is lower than the window and never reaches its top.
+    const end = phone ? PHONE.end : 1 - Math.max(0, H - eRect.height) / view;
     const goal = {
-      a: clamp01(-aRect.top / Math.max(1, aRect.height - H)),
-      toDuo: clamp01(1 - dRect.top / H),
-      toRef: clamp01(1 - rRect.top / H),
-      toWay: clamp01(1 - wRect.top / H),
+      a: clamp01(-aRect.top / Math.max(1, aRect.height - view)),
+      toDuo: clamp01((1 - dRect.top / view) / (phone ? PHONE.duo : 1)),
+      toWay: clamp01((1 - wRect.top / view) / (phone ? PHONE.way : 1)),
       way: phone
-        ? clamp01((H * 0.52 - rl[0].a.y) / Math.max(1, rl[rl.length - 1].b.y - rl[0].a.y))
-        : clamp01(-wRect.top / Math.max(1, wRect.height - H)),
-      toEnd: clamp01(1 - eRect.top / H),
+        ? clamp01((view * 0.52 - rl[0].a.y) / Math.max(1, rl[rl.length - 1].b.y - rl[0].a.y))
+        : clamp01(-wRect.top / Math.max(1, wRect.height - view)),
+      toEnd: clamp01((1 - eRect.top / view) / end),
     };
     let settling = false;
     for (const k of Object.keys(goal) as (keyof typeof goal)[]) {
@@ -602,7 +674,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
       letters = [];
       for (const p of pieces) Sleeping.set(p.body, false);
     } else if (!letters.length && !phone && s.a < HOP[0] * 0.6 && wordsClear()) buildLetters();
-    setFloating(s.a > FLOAT_AT && !reduced);
+    setFloating(s.a > FLOAT_AT && !reduced && !phone);
     if (!floating && s.a < FLOAT_AT && Math.abs(moved) > 3 && !reduced) {
       for (const p of pieces) {
         if (p.guided) continue;
@@ -633,7 +705,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     const nl = { x: look.x + ((lx / ld) * near - look.x) * Math.min(1, dt * 9), y: look.y + ((ly / ld) * near - look.y) * Math.min(1, dt * 9) };
     const looking = Math.hypot(nl.x - look.x, nl.y - look.y) > 0.002;
     look = nl;
-    const busy = live || settling || moved !== 0 || introT < 1 || hopT < 1 || fx.length > 0 || blinking || mateBlink || looking || speed > 1 || squash > 0.01 || colHop.some((h) => h < 1);
+    const busy = live || settling || moved !== 0 || introT < 1 || hopT < 1 || fx.length > 0 || blinking || mateBlink || looking || speed > 1 || squash > 0.01 || colHop.some((h) => h < 1) || pieces.some((q) => q.nudge < 1);
     if (busy) force = 2;
     if (force <= 0) return;
     force--;
@@ -643,7 +715,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     const es = slot(el.endSlot);
     const sr = shelves.map((e) => e.getBoundingClientRect());
     const sortR = phone ? 13 : clamp(W * 0.016, 15, 24);
-    const c1 = { x: W * 0.5, y: H * (phone ? 0.34 : 0.4) };
+    const c1 = { x: W * 0.5, y: view * (phone ? 0.34 : 0.4) };
     let laneA: Vec;
     let laneB: Vec;
     if (phone) {
@@ -659,7 +731,6 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     // How far each new colour has spread.
     const w1 = step(part(s.a, WIPE));
     const w2 = step(clamp01((s.toDuo - 0.12) / 0.55));
-    const wr = step(clamp01((s.toRef - 0.18) / 0.55));
     const w3 = step(clamp01((s.toWay - 0.18) / 0.55));
     const w4 = step(clamp01((s.toEnd - 0.3) / 0.45));
     const rolled = part(s.a, ROLL);
@@ -668,7 +739,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     const hop = step(part(s.a, HOP));
     const fall = step(part(s.a, DROP));
     if (hop < 1) {
-      p = arc(hs, c1, smooth(hop), H * 0.12 * hop);
+      p = arc(hs, c1, smooth(hop), view * 0.12 * hop);
       r = lerp(hs.r, sortR * 1.25, hop);
     } else if (fall < 1) {
       p = { x: lerp(c1.x, laneA.x, fall), y: lerp(c1.y, laneA.y, fall * fall) };
@@ -679,22 +750,15 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     }
     const seats = heads.map(slot);
     const split = reduced ? w2 : part(s.toDuo, [0.6, 0.98]);
-    const merge = reduced ? wr : part(s.toRef, [0.02, 0.32]);
+    const merge = reduced ? w3 : part(s.toWay, [0.02, 0.32]);
     if (s.toDuo > 0) {
       const t = reduced ? w2 : s.toDuo;
-      p = arc(p, seats[1], smooth(t), H * 0.05);
+      p = arc(p, seats[1], smooth(t), view * 0.05);
       r = lerp(r, seats[1].r, smooth(part(t, [0.25, 1])));
-    }
-    if (s.toRef > 0) {
-      // It sits on the upper edge of the picture.
-      const t = reduced ? wr : s.toRef;
-      const seat = slot(el.perch);
-      p = arc(p, seat, smooth(t), H * 0.08);
-      r = lerp(r, seat.r, smooth(part(t, [0, 0.75])));
     }
     if (s.toWay > 0) {
       const t = reduced ? w3 : s.toWay;
-      p = arc(p, onWay(s.way, rl, wayR()), smooth(t), H * 0.08);
+      p = arc(p, onWay(s.way, rl, wayR()), smooth(t), view * 0.08);
       r = lerp(r, wayR(), smooth(part(t, [0, 0.75])));
     }
     if (s.toEnd > 0) {
@@ -709,7 +773,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
         r = wayR();
       } else {
         const f = (t - HIT) / (1 - HIT);
-        p = arc(hit, es, f, H * 0.16);
+        p = arc(hit, es, f, view * (phone ? 0.04 : 0.16));
         r = lerp(wayR(), es.r, f);
       }
       const press = Math.max(0, 1 - Math.abs(s.toEnd - HIT) / 0.05);
@@ -718,7 +782,8 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     if (introT < 1) {
       introT = Math.min(1, introT + dt / 1.05);
       const t = clamp01(introT);
-      p.y -= (1 - bounce(t)) * (hs.y + 80);
+      // From above the window to wherever it belongs by now: the visitor may have scrolled already.
+      p.y -= (1 - bounce(t)) * Math.max(0, p.y + 80);
       if (!landed && t > 1 / 2.75) {
         landed = true;
         squash = 1;
@@ -739,7 +804,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     radius = r;
     squash *= Math.exp(-dt * 7);
     ball.position.set(p.x, p.y + r * squash * 0.35);
-    const stretch = reduced ? 0 : clamp(Math.abs(dy) / Math.max(dt, 0.008) / 5200, 0, 0.16);
+    const stretch = reduced ? 0 : clamp(Math.abs(sheet.glides ? dy + moved : dy) / Math.max(dt, 0.008) / 5200, 0, 0.16);
     ball.scale.set((r / 100) * (1 + squash * 0.35 - stretch), (r / 100) * (1 - squash * 0.35 + stretch));
     const rolling = clamp01(speed / 260);
     const ex = lerp(look.x * 34, Math.cos(angle) * 36, rolling);
@@ -766,18 +831,18 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     // 5 · the ground: every new colour comes out of the ball
     const CH = app.screen.height;
     const wipe = (base: number, next: number, t: number) => {
-      ground.clear().rect(0, 0, W, CH).fill(t >= 1 ? next : base);
+      edge.set(base, next, t);
+      ground.clear().rect(0, -sheet.spare, W, CH).fill(t >= 1 ? next : base);
       if (t > 0 && t < 1) {
-        const far = Math.hypot(Math.max(p.x, W - p.x), Math.max(p.y, CH - p.y));
+        const far = Math.hypot(Math.max(p.x, W - p.x), Math.max(p.y + sheet.spare, CH - sheet.spare - p.y));
         disc(ground, p.x, p.y, Math.pow(t, 1.7) * far * 1.02, 200).fill(next);
       }
     };
     if (w4 > 0) wipe(BLUE, ROSE, w4);
-    else if (w3 > 0) wipe(FIRE, BLUE, w3);
-    else if (wr > 0) wipe(SUN, FIRE, wr);
+    else if (w3 > 0) wipe(SUN, BLUE, w3);
     else if (w2 > 0) wipe(PINE, SUN, w2);
     else wipe(ROSE, PINE, w1);
-    main.body.tint = w4 > 0 ? PINE : w3 > 0 ? ROSE : wr > 0 ? BLUE : w2 > 0 ? FIRE : w1 > 0 ? SUN : PINE;
+    main.body.tint = w4 > 0 ? PINE : w3 > 0 ? ROSE : w2 > 0 ? BLUE : w1 > 0 ? SUN : PINE;
 
     // 6 · shelf line and track
     tracks.clear();
@@ -833,7 +898,7 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
       }
       f.vy += f.g * dt;
       f.sprite.x += f.vx * dt;
-      f.sprite.y += f.vy * dt - (f.g > 500 ? moved : 0);
+      f.sprite.y += f.vy * dt - (f.g > 500 || sheet.glides ? moved : 0);
       f.sprite.rotation += f.vr * dt;
       f.sprite.alpha = Math.min(1, f.life / f.fade);
       return true;
@@ -851,20 +916,19 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
       // No fades: a text is there exactly while its ground is.
       setStyle(el.sortHead, w1);
       setStyle(el.sort, 1 - w2);
-      setStyle(el.duoIn, w2 * (1 - wr));
-      setStyle(el.refIn, wr * (1 - w3));
+      setStyle(el.duoIn, w2 * (1 - w3));
       setStyle(el.wayIn, w3 * (1 - w4));
       setStyle(el.endIn, w4);
     } else {
       setStyle(el.sortHead, part(s.a, [0.29, 0.35]));
       setStyle(el.sort, clamp01(1 - s.toDuo / 0.25));
-      setStyle(el.duoIn, Math.min(part(s.toDuo, [0.55, 0.85]), 1 - part(s.toRef, [0, 0.25])));
-      setStyle(el.refIn, Math.min(part(s.toRef, [0.55, 0.85]), 1 - part(s.toWay, [0, 0.25])));
+      setStyle(el.duoIn, Math.min(part(s.toDuo, phone ? [0.72, 0.98] : [0.55, 0.85]), 1 - part(s.toWay, [0, 0.25])));
       setStyle(el.wayIn, Math.min(part(s.toWay, [0.6, 0.9]), clamp01(1 - s.toEnd / 0.3)));
       setStyle(el.endIn, part(s.toEnd, [0.55, 0.85]));
     }
     el.sort.dataset.off = String(s.a < (reduced ? 0.24 : 0.3) || s.toDuo > 0.12);
 
+    sheet.place();
     app.render();
     snapped = true;
   };
@@ -876,6 +940,8 @@ export async function mountPunkt(root: HTMLElement, signal: AbortSignal): Promis
     ro.disconnect();
     Engine.clear(engine);
     delete root.dataset.live;
+    edge.clear();
+    sheet.clear();
     app.destroy({ removeView: true }, { children: true, texture: true });
   };
 }

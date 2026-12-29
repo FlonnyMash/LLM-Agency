@@ -90,27 +90,6 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="ref" data-p="ref" id="referenz" aria-labelledby="h-ref">
-          <div className="ref__pin">
-            <div className="wrap ref__grid" data-p="ref-in">
-              <div>
-                <h2 id="h-ref" className="head">Referenz: Mashed Games.</h2>
-                <p className="lead">
-                  Ein eigenes Projekt von Luca: ein Computerspiel und die Website dazu. Die Demo läuft gratis im Browser am Computer und dauert etwa eine halbe Stunde.
-                </p>
-                <div className="row">
-                  <a className="btn" href="https://mashedgames.dev/play/game-launcher-tycoon/" target="_blank" rel="noopener">Demo spielen</a>
-                  <a className="btn btn--line" href="https://mashedgames.dev/" target="_blank" rel="noopener">Website ansehen</a>
-                </div>
-              </div>
-              <div className="shot">
-                <i data-p="perch" aria-hidden="true" />
-                <img src="/img/mashed-garage.webp" width={1600} height={1000} loading="lazy" alt="Website von Mashed Games: Eine Spielfigur sitzt in einer Garage an einem alten Computer" />
-              </div>
-            </div>
-          </div>
-        </section>
-
         <section className="way" data-p="way" id="ablauf" aria-labelledby="h-way">
           <div className="way__pin">
             <div className="wrap way__grid" data-p="way-in">
