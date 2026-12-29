@@ -9,8 +9,18 @@ const onest = Onest({ subsets: ["latin"], variable: "--font-onest", display: "sw
 
 export const viewport: Viewport = { themeColor: "#ffb0cf", width: "device-width", initialScale: 1, viewportFit: "cover", colorScheme: "only light" };
 
+// Browsers take the SVG. For its results Google lists ICO and PNG, but not SVG.
+const icons: Metadata["icons"] = {
+  icon: [
+    { url: "/favicon.ico", sizes: "48x48" },
+    { url: "/favicon.svg", type: "image/svg+xml" },
+    { url: "/icon-512.png", type: "image/png", sizes: "512x512" },
+  ],
+  apple: "/apple-touch-icon.png",
+};
+
 // The page has one set of colours. The lock asks Dark Reader not to darken them.
-export const metadata: Metadata = { metadataBase: new URL(siteConfig.url), icons: { icon: "/favicon.svg" }, other: { "darkreader-lock": "true" } };
+export const metadata: Metadata = { metadataBase: new URL(siteConfig.url), icons, other: { "darkreader-lock": "true" } };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
