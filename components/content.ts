@@ -280,7 +280,7 @@ export const about = {
     ["Sitz", "Putzbrunn bei München"],
     ["Vor Ort", "In München und im Landkreis"],
     ["Für wen", "Kleine und mittlere Unternehmen"],
-    ["Rechtsform", "GbR, in Gründung"],
+    ["Rechtsform", "GbR"],
     ["Erstes Gespräch", "Kostenlos, danach Plan und Preis"],
   ],
 };
