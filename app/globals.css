@@ -600,9 +600,9 @@ h3 { font: 900 clamp(1.35rem, 2vw, 1.9rem)/1.05 var(--display); letter-spacing: 
   .menu-open { display: inline-flex; }
   .two, .us__top, .allsec__head, .allsec__grid { grid-template-columns: 1fr; }
   .aim__field--talk { min-height: 19rem; }
-  .aim__field--photo { min-height: 23rem; }
+  .aim__field--photo { min-height: 21.4rem; }
   .aim__field--build { min-height: 25rem; }
-  .aim__field--game { min-height: 25rem; }
+  .aim__field--game { min-height: 23.4rem; }
   .handy { width: 100%; margin-top: 1rem; }
   .handy > i { display: none; }
   .handy__in { height: auto; padding: 0; border-radius: 0; background: none; }
