@@ -47,15 +47,15 @@ export function Foot() {
   );
 }
 
-/** What you get, and the questions people ask. */
-export function Info({ ground, intro, gets, faq }: { ground: string; intro: string; gets: string[]; faq: Qa[] }) {
+/** What you get, and the questions people ask. "live" ends the introduction only while the scene runs. */
+export function Info({ ground, intro, live, gets, faq }: { ground: string; intro: string; live?: string; gets: string[]; faq: Qa[] }) {
   const service = (href?: string) => services.find((s) => s.href === href);
   return (
     <section className={`sec info g-${ground}`} data-sec={ground} aria-labelledby="h-info">
       <div className="wrap info__grid" data-p="in">
         <div>
           <Heading id="h-info" text="Das bekommen Sie" />
-          <p style={{ maxWidth: "34rem", marginTop: "1.2rem" }}>{intro}</p>
+          <p style={{ maxWidth: "34rem", marginTop: "1.2rem" }}>{intro}{live && <span className="live-only"> {live}</span>}</p>
         </div>
         <ul className="gets">
           {gets.map((g) => <li key={g}>{g}</li>)}

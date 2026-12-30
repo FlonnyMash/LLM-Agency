@@ -254,7 +254,9 @@ export const games = {
     { name: "Spiel bauen", text: "Mit Ihren Farben, Ihrem Logo und auf Wunsch Ihrem Produkt." },
     { name: "Losspielen", text: "Per Link oder QR-Code, auf Wunsch mit Rangliste oder Rabattcode." },
   ],
-  intro: "Am Messestand holt ein Spiel mit Rangliste die Leute zu Ihnen. Im Online-Shop genügt ein Link, beim Event und auf der Verpackung ein QR-Code. Wie sich das anfühlt, können Sie hier ausprobieren: Ganz oben auf dieser Seite läuft ein kleines Spiel.",
+  intro: "Am Messestand holt ein Spiel mit Rangliste die Leute zu Ihnen. Im Online-Shop genügt ein Link, beim Event und auf der Verpackung ein QR-Code.",
+  // Only while the scene runs: the plain page has no game to try.
+  introLive: "Wie sich das anfühlt, können Sie hier ausprobieren: Ganz oben auf dieser Seite läuft ein kleines Spiel.",
   gets: ["Spiel im Look Ihrer Marke", "Start per Link oder QR-Code", "Auf Wunsch mit Rangliste", "Auf Wunsch mit Rabattcode"],
   faq: [
     { q: "Was ist ein Advergame?", a: "Ein Spiel, das für eine Marke wirbt. Das Wort verbindet die englischen Wörter für Werbung und Spiel. Auf Deutsch sagt man Werbespiel." },
