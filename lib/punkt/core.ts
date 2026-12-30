@@ -4,6 +4,7 @@ import { tintSection } from "./edge";
 import { Brush, PINE, WHITE, type Fonts } from "./pieces";
 
 export { disc, slab };
+export { backTo, reading } from "./place";
 
 /** What the home scene and the sub pages share: maths, the dot, and the marble run. */
 
@@ -63,21 +64,6 @@ export const makeEdge = () => ({
   set: (base: number, next: number, t: number) => tintSection(`#${(t > 0.6 ? next : base).toString(16).padStart(6, "0")}`),
   clear: () => tintSection(""),
 });
-
-/**
- * The sections are taller while a scene runs. So before it starts or ends, "reading" notes which block is
- * in the window and how far into it the visitor is, and "backTo" returns there: after a link to /#ablauf,
- * for somebody who has scrolled on while the scene was loading, and when a phone is turned.
- */
-export const reading = (blocks: HTMLElement[]) => {
-  const at = blocks.filter((e) => e.getBoundingClientRect().top < innerHeight / 2).at(-1) ?? blocks[0];
-  const r = at.getBoundingClientRect();
-  return { at, share: -r.top / r.height };
-};
-export const backTo = ({ at, share }: ReturnType<typeof reading>) => {
-  const r = at.getBoundingClientRect();
-  window.scrollBy(0, r.top + share * r.height);
-};
 
 /**
  * Where the canvas lies. On a wide screen it is fixed to the window. A phone scrolls the page on a

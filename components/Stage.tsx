@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { backTo, reading, type Place } from "@/lib/punkt/place";
 
 export type PlayName = "aim" | "belt" | "form" | "talk" | "photo" | "build" | "load" | "game" | "toss" | "claw";
 
@@ -39,6 +40,7 @@ export function Stage({ play, calm = false, children }: { play?: PlayName; calm?
     let clean: (() => void) | undefined;
     // After a reload the browser goes back to a place on the page with the scene, so that is not for us to keep.
     let held = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "navigate";
+    let place: Place | undefined;
 
     const stop = () => {
       run.abort();
@@ -51,9 +53,19 @@ export function Stage({ play, calm = false, children }: { play?: PlayName; calm?
       stop();
       const keep = held;
       held = true;
-      if (low.matches) return;
       run = new AbortController();
       const { signal } = run;
+      if (low.matches) {
+        // When the phone is turned upright again, the browser keeps the distance from the top, but all heights are
+        // different. So the place is noted along the way, while the page still lies on its side.
+        const blocks = [...el.querySelectorAll<HTMLElement>("main section")];
+        const note = () => requestAnimationFrame(() => { if (low.matches) place = reading(blocks); });
+        note();
+        addEventListener("scroll", note, { passive: true, signal });
+        return;
+      }
+      if (place) backTo(place);
+      place = undefined;
       const scene = play || calm
         ? import("@/lib/punkt/sub").then((m) => m.mountSub)
         : import("@/lib/punkt/scene").then((m) => m.mountPunkt);
